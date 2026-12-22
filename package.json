@@ -1,0 +1,16 @@
+{
+  "name": "visa-job-radar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free daily job radar: company job boards scanned by GitHub Actions, matched to your resume in your browser.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check-syntax.mjs",
+    "serve": "npx --yes http-server site -p 8080 -c-1"
+  }
+}
