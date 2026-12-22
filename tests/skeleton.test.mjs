@@ -63,3 +63,13 @@ test("no personal data or secrets are committed", () => {
     assert.doesNotMatch(t, /(ghp_|github_pat_|sk-[A-Za-z0-9]{20})/, `${f} has no tokens`);
   }
 });
+
+test("Pages upload and deploy actions are on matching current majors", () => {
+  // upload-pages-artifact@v3 with the current Pages service fails with "No artifacts named github-pages".
+  // Keep upload-pages-artifact and deploy-pages on the same major, at v5 or later.
+  const pages = read(".github/workflows/pages.yml");
+  const up = Number(pages.match(/actions\/upload-pages-artifact@v(\d+)/)[1]);
+  const dep = Number(pages.match(/actions\/deploy-pages@v(\d+)/)[1]);
+  assert.ok(up >= 5, `upload-pages-artifact v${up} is too old`);
+  assert.equal(up, dep, "upload-pages-artifact and deploy-pages majors match");
+});
