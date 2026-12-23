@@ -6,11 +6,11 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 **Site:** https://ppohare26.github.io/visa-job-radar/ (a placeholder until Stage 4)
 
-> **Status: in development.** Stage 1 of 6. See the [roadmap](#roadmap).
+> **Status: in development.** Stage 2 of 6. See the [roadmap](#roadmap).
 
 ## How it will work
 
-- **Every morning, GitHub Actions reads company career sites.** It uses the companies' own public job boards (Greenhouse, Lever, Ashby and Workday), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
+- **Every morning, GitHub Actions reads company career sites.** It uses the public job boards of 164 companies (Greenhouse, Lever and Ashby), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
 - **Each posting is checked for visa wording.** The label is *Sponsors*, *Likely*, *Check* or *No*, and it comes from what the posting itself says.
 - **You add your resume on the website.** It's read in your browser and **never uploaded**. The site picks out your skills, years and kind of role, which you can edit, and ranks the jobs by fit.
 - **You track your applications** in your own browser.
@@ -21,14 +21,40 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | Repo, CI and placeholder site | In review |
-| 2 | Job scanner (Greenhouse, Lever, Ashby, Workday) | Planned |
+| 1 | Repo, CI and placeholder site | Done |
+| 2 | Job scanner (Greenhouse, Lever, Ashby) | In review |
 | 3 | Resume reading and job matching | Planned |
 | 4 | Website: upload, results, tracker | Planned |
 | 5 | Daily automatic scan and deploy | Planned |
 | 6 | Privacy, security and v1.0 launch | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
+
+## The scanner
+
+`scanner/scan.mjs` reads 164 company job boards and writes `jobs.json` and `meta.json` ([format](docs/data-format.md)). A full scan takes under a minute.
+
+```sh
+node scanner/scan.mjs site/data              # full scan
+ONLY=stripe,ramp node scanner/scan.mjs       # just a few boards, for debugging
+node scripts/health.mjs site/data            # is the result good enough to publish?
+node scripts/sample-check.mjs site/data 50   # check 50 random postings are still open
+```
+
+- Greenhouse, Lever and Ashby have public JSON APIs, and each company is read in one request.
+- The visa label comes from the posting's own wording ([rules](docs/data-format.md#sponsorship-labels)).
+- Boards that fail are skipped and listed in `meta.json`. The scan has a 25-minute time budget.
+- **Workday isn't scanned.** Workday career sites, used for example by PayPal, Visa and NVIDIA, refuse most requests from GitHub's servers. The reader is kept in `scanner/lib/sources/workday.mjs` and those companies are listed under `workdayLater` in `companies.json`, in case that changes.
+
+### Add a company
+
+Find the company's careers page and edit [`scanner/companies.json`](scanner/companies.json):
+
+| Board | Careers URL looks like | Add |
+|---|---|---|
+| Greenhouse | `boards.greenhouse.io/acme` or `job-boards.greenhouse.io/acme` | `"acme"` to `greenhouse` |
+| Lever | `jobs.lever.co/acme` | `"acme"` to `lever` |
+| Ashby | `jobs.ashbyhq.com/acme` | `"acme"` to `ashby` |
 
 ## Develop
 

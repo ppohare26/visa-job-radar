@@ -19,7 +19,7 @@
 | R6 | CI: unit tests | `npm test` runs `node --test`, 7 tests. CI runs them on Node 20, 22 and 24 | Passed locally on Node 24 (7/7) |
 | R7 | CI: workflows linted | `actionlint` 1.7.7 job | Passed locally (Docker, same image as CI) |
 | R8 | Placeholder page on Pages | `site/index.html`: self-contained, light and dark mode, and a strict Content-Security-Policy with no scripts and no outside requests | Served locally: HTTP 200, correct title |
-| R9 | Pages deploys from `main` | First deploy after merging PR #1 **failed** (`No artifacts named "github-pages"`). The workflow used outdated action versions (`upload-pages-artifact@v3`, `deploy-pages@v4`). Fixed in PR #2: all actions moved to their current majors, plus a test that keeps upload and deploy on matching majors | Failed, fix in PR #2; checked again after it merges |
+| R9 | Pages deploys from `main` | First deploy after merging PR #1 **failed** (`No artifacts named "github-pages"`). The workflow used outdated action versions (`upload-pages-artifact@v3`, `deploy-pages@v4`). Fixed in PR #2: all actions moved to their current majors, plus a test that keeps upload and deploy on matching majors | Passed after PR #2: Deploy site run 51189350919 succeeded; the live URL returns 200 and matches `site/index.html` |
 | R10 | CI green on the PR | See PR checks | Checked on the PR, recorded in the QA verdict comment |
 
 ## Negative tests (the checks must catch mistakes)
@@ -33,4 +33,4 @@
 The scanner, matching, the real website and the daily schedule (Stages 2–5). The prototype for those stays local, outside git, until its stage.
 
 ## Summary
-Passed: 9 · Failed: 1 (R9, fix in PR #2) · Skipped: 0
+Passed: 10 (R9 after the fix in PR #2) · Failed: 0 · Skipped: 0

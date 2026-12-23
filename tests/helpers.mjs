@@ -1,0 +1,44 @@
+// A fake network for tests: maps URL patterns to responses, records every call.
+export const NOW = Date.parse("2026-12-22T12:00:00Z");
+export const daysAgo = (d) => NOW - d * 864e5;
+export const iso = (d) => new Date(daysAgo(d)).toISOString();
+
+export function fakeFetch(routes) {
+  const calls = [];
+  const counters = new Map();
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || "GET", body: opts.body });
+    for (const [pattern, handler] of routes) {
+      if (!(typeof pattern === "string" ? url.includes(pattern) : pattern.test(url))) continue;
+      const n = (counters.get(pattern) || 0) + 1;
+      counters.set(pattern, n);
+      const res = typeof handler === "function" ? await handler({ url, opts, n, body: opts.body ? JSON.parse(opts.body) : null }) : handler;
+      const status = res?.__status || 200;
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: (h) => (res?.__headers || {})[h.toLowerCase()] ?? null },
+        json: async () => res,
+      };
+    }
+    return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
+  };
+  return { fetchImpl, calls };
+}
+
+export const noSleep = async () => {};
+
+export function ctxFor(fetchImpl, extra = {}) {
+  return import("../scanner/lib/http.mjs").then(({ makeClient }) => {
+    const client = makeClient({ fetchImpl, sleep: noSleep });
+    return {
+      getJSON: client.getJSON,
+      sleep: noSleep,
+      nowMs: NOW,
+      cutoffMs: daysAgo(30),
+      knownSponsors: new Set(["acme"]), // already a nameKey
+      prettyName: (s) => s.charAt(0).toUpperCase() + s.slice(1),
+      ...extra,
+    };
+  });
+}
