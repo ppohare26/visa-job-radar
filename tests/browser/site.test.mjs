@@ -285,3 +285,104 @@ test("keyboard: tabs move with arrow keys; Forget clears everything", async () =
   await clean(page, seen);
   await ctx.close();
 });
+
+test("harmful text in job data is shown as plain text and never runs", async () => {
+  const evil = [
+    J("evil:1", {
+      id: `gh:evil:"]'><img src=x onerror=window.__pwned=9>`,
+      title: `<img src=x onerror="window.__pwned=1">Backend Engineer`,
+      company: `"><script>window.__pwned=2</script>`,
+      location: `<svg onload="window.__pwned=3">Austin, TX`,
+      evidence: `</blockquote><img src=x onerror="window.__pwned=4">We sponsor visas.`,
+      sponsorship: "yes",
+      salary: `<a href="javascript:window.__pwned=5">$1</a>`,
+      level: `<i onmouseover="window.__pwned=6">x</i>`,
+      skills: ["Python", "Django", `<b onmouseover="window.__pwned=7">MySQL</b>`],
+    }),
+    J("evil:2", { title: "Click me", company: "JsLink", url: "javascript:window.__pwned=8" }),
+    J("evil:3", { title: "Plain http", company: "OldLink", url: "http://jobs.example/old" }),
+  ];
+  const { ctx, page, seen } = await visit({ jobs: [...JOBS, ...evil] });
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  await page.selectOption("#fit", "all");
+  await page.selectOption("#visa", "any");
+  await page.check("#remote-only"); await page.uncheck("#remote-only");
+  const id = evil[0].id;
+  const row = page.locator("tr.job").filter({ hasText: "Backend Engineer" }).filter({ hasText: "script" });
+  assert.equal(await row.count(), 1, "the hostile job is listed, as text");
+  assert.equal(await row.getAttribute("data-id"), id, "its id survives escaping");
+  assert.match(await row.innerText(), /<img src=x onerror="window.__pwned=1">Backend Engineer/);
+  await row.locator(".toggle").click();
+  await row.locator("select.app").selectOption("Applied");
+  await page.click("#tab-mine"); // Details stay open across tabs
+  assert.match(await page.textContent("tr.detail"), /<\/blockquote><img src=x onerror="window.__pwned=4">We sponsor visas\./);
+  await page.hover("tr.job .badge");
+  await page.click("#tab-matches");
+  const injected = await page.$$eval("#jobs img, #jobs script, #jobs svg, #jobs [onerror], #jobs [onload], #jobs [onmouseover], #jobs a[href^='javascript']", (e) => e.length);
+  assert.equal(injected, 0, "no elements from job data made it into the page");
+  assert.equal(await page.evaluate(() => window.__pwned), undefined, "no code from job data ran");
+  const ids = await rowIds(page);
+  assert.ok(!ids.includes("gh:evil:2"), "a javascript: link is never shown");
+  assert.ok(!ids.includes("gh:evil:3"), "plain http links are dropped by the page too (the scanner upgrades them)");
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("size and speed: small first load, readers only when needed, fast with 3,000 jobs", async () => {
+  const many = Array.from({ length: 3000 }, (_, i) => J(`load:${i}`, {
+    title: ["Backend Engineer", "Data Engineer", "Frontend Engineer", "Platform Engineer"][i % 4], company: `Company ${i % 300}`,
+    posted: day(i % 30), skills: ["Python", "Django", "Go", "React", "AWS", "Kafka", "MySQL", "Docker"].filter((_, k) => (i + k) % 3),
+    countries: [["USA"], ["UK"], ["Germany", "Europe (any)"], ["Canada"]][i % 4], sponsorship: ["yes", "likely", "unknown", "no"][i % 4],
+  }));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const bytes = {};
+  page.on("response", async (r) => { try { bytes[new URL(r.url()).pathname] = (await r.body()).length; } catch { /* redirects */ } });
+  await page.route("**/site/data/jobs.json", (r) => r.fulfill({ json: many }));
+  await page.route("**/site/data/meta.json", (r) => r.fulfill({ json: { ...META, jobs: many.length } }));
+  const t0 = Date.now();
+  await page.goto(`${srv.origin}/site/index.html`);
+  await page.waitForSelector("body[data-ready=true]");
+  const ready = Date.now() - t0;
+  const code = Object.entries(bytes).filter(([p]) => !p.includes("/data/"));
+  const total = code.reduce((n, [, b]) => n + b, 0);
+  assert.ok(total < 120_000, `first load is ${total} bytes of page code (budget 120 KB, uncompressed)`);
+  assert.ok(!code.some(([p]) => p.includes("/vendor/")), "PDF and Word readers aren't loaded until needed");
+  assert.ok(ready < 3000, `ready in ${ready} ms with 3,000 jobs`);
+
+  const t1 = Date.now();
+  await page.setInputFiles("#file", { name: "r.txt", mimeType: "text/plain", buffer: Buffer.from(RESUME) });
+  await page.waitForFunction(() => /found \d+ skills/.test(document.querySelector("#file-status").textContent));
+  const ranked = Date.now() - t1;
+  assert.ok(ranked < 1500, `resume → ranked list in ${ranked} ms`);
+  // Timed inside the page: the work the page does for two filter changes, without the test tool's own delays.
+  const filtered = Math.round(await page.evaluate(() => {
+    const t = performance.now();
+    const age = document.querySelector("#age");
+    age.value = "30";
+    age.dispatchEvent(new Event("change", { bubbles: true }));
+    const uk = document.querySelector("#countries input[value=UK]");
+    uk.checked = true;
+    uk.dispatchEvent(new Event("change", { bubbles: true }));
+    return performance.now() - t;
+  }));
+  assert.ok(filtered < 300, `two filter changes in ${filtered} ms`);
+  assert.ok((await page.$$("#jobs tbody tr.job")).length <= 50, "only the first 50 rows are drawn");
+  console.log(`  budget: ${total} B page code, ready ${ready} ms, rank ${ranked} ms, filters ${filtered} ms`);
+  await ctx.close();
+});
+
+test("privacy page loads cleanly and passes accessibility checks", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const seen = { requests: [], errors: [], csp: [] };
+  page.on("request", (r) => seen.requests.push(r.url()));
+  page.on("pageerror", (e) => seen.errors.push(String(e)));
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => (window.__csp ||= []).push(e.violatedDirective)));
+  await page.goto(`${srv.origin}/site/privacy.html`);
+  assert.match(await page.textContent("h1"), /Privacy/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
+  await axe(page, "privacy");
+  await clean(page, seen);
+  await ctx.close();
+});

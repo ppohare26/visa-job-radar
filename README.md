@@ -6,7 +6,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 **Site:** https://ppohare26.github.io/visa-job-radar/ (updated every day at 11:15 UTC)
 
-> **Status: in development.** Stage 5 of 6. See the [roadmap](#roadmap).
+> **Status: in development.** Stage 6 of 6: launch checks. See the [roadmap](#roadmap).
 
 ## How it will work
 
@@ -25,8 +25,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 2 | Job scanner (Greenhouse, Lever, Ashby) | Done |
 | 3 | Resume reading and job matching | Done |
 | 4 | Website: upload, results, tracker | Done |
-| 5 | Daily automatic scan and deploy | In review |
-| 6 | Privacy, security and v1.0 launch | Planned |
+| 5 | Daily automatic scan and deploy | Done (3 scheduled runs being verified) |
+| 6 | Privacy, security and v1.0 launch | In review |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -98,6 +98,19 @@ GitHub pauses scheduled workflows in public repos after 60 days without activity
 - **Download CSV** and **Copy for an AI chat** (your profile and the jobs shown, ready to paste into any AI chat; the resume text isn't included).
 - Works on phones, follows the device's dark mode (or pick a theme), and passes automated accessibility checks (axe-core).
 - **Privacy:** the page loads nothing from other sites (its Content-Security-Policy only allows this site). The resume text is never stored; the profile, choices and applications are saved in your browser's localStorage only, and *Forget everything on this device* clears them.
+
+## Privacy and security
+
+- **Your resume never leaves your device.** It's read in the browser, and the text is never stored. Only the profile you can see, your choices and your tracked jobs are saved, in your browser's localStorage. There are no accounts, cookies, analytics or ads. See the [privacy page](https://ppohare26.github.io/visa-job-radar/privacy.html).
+- **The page can only talk to its own site.** Its Content-Security-Policy allows nothing from other sites and no inline code or eval.
+- **Job postings are untrusted input.** The scanner drops postings without a real `https` link and caps every text field. The page escapes everything it shows. Tests feed hostile postings (script tags, event handlers, `javascript:` links) through the real page and check nothing runs.
+- **Size and speed budget,** checked in the browser tests:
+  - the first load is about 80 KB of page code;
+  - the PDF and Word readers load only when such a file is chosen;
+  - with 3,000 jobs, the page is ready in well under a second.
+- **Workflows** use read-only tokens by default, drop the token after checkout, and use no secrets.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Develop
 

@@ -52,7 +52,7 @@ A local dry run of the data steps passed. The live site has no data yet (404), s
 
 | Run | Date (UTC) | Result | Jobs | Notes |
 |---|---|---|---|---|
-| Deploy on merge (push) | | | | |
+| Deploy on merge (push) | 2026-12-23 02:33 | ✅ [run](https://github.com/ppohare26/visa-job-radar/actions/runs/51229197716): scan 12 s, deploy 8 s | 1,286 (123 companies, 0/164 boards failed) | Live site checked in Chromium (desktop and phone): PDF upload → 27 matches, tracking kept after reload, no outside requests, no CSP errors |
 | Scheduled 1 | | | | |
 | Scheduled 2 | | | | |
 | Scheduled 3 | | | | |

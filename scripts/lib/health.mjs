@@ -19,6 +19,7 @@ export function readData(dir) {
   }
 }
 
+const MAX_MB = Number(process.env.MAX_DATA_MB || 5);
 const goodJob = (j) => j && typeof j.id === "string" && j.title && j.company && /^https:\/\//.test(j.url) && Array.isArray(j.countries) && j.countries.length && /^\d{4}-\d{2}-\d{2}$/.test(j.posted);
 
 /** The data is well formed (what the website needs), whatever its size. */
@@ -30,6 +31,7 @@ export function shapeChecks(data) {
     ["jobs.json and meta.json agree", arr && jobs.length === meta?.jobs, arr ? `${jobs.length} vs ${meta?.jobs}` : ""],
     ["every job has an id, title, company, https link, country and date", arr && jobs.every(goodJob), ""],
     ["ids are unique", arr && new Set(jobs.map((j) => j?.id)).size === jobs.length, ""],
+    [`jobs.json is under ${MAX_MB} MB (visitors download it)`, arr && JSON.stringify(jobs).length <= MAX_MB * 1e6, arr ? `${(JSON.stringify(jobs).length / 1e6).toFixed(2)} MB` : ""],
   ];
 }
 
