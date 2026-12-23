@@ -4,7 +4,8 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const SKIP = new Set(["node_modules", ".git", ".prototype", "data"]);
+// vendor/ holds minified third-party files, checked by hash in tests/vendor.test.mjs instead.
+const SKIP = new Set(["node_modules", ".git", ".prototype", "data", "vendor"]);
 const files = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {

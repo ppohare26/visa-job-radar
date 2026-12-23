@@ -15,7 +15,7 @@ export function plainText(html) {
 
 // ---------- Is this a software/tech role? ----------
 const TECH = /\b(engineer(ing)?|developer|programmer|architect|sre|devops|scientist|machine learning|data analyst|analytics engineer|security analyst|tech(nical)? lead|software|sdet|member of technical staff)\b/i;
-const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician|structural|(executive|administrative) assistant|gtm|go-to-market|customer (engineer|architect)|deal desk)\b/i;
+const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician|structural|(executive|administrative) assistant|gtm|go-to-market|customer (engineer|architect)|deal desk|technical services|developer (success|relations|advocate|advocacy)|devrel|technical account)\b/i;
 
 export function isTechRole(title) {
   return TECH.test(title || "") && !NOT_TECH.test(title || "");

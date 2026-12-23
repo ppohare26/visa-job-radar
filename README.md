@@ -6,7 +6,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 **Site:** https://ppohare26.github.io/visa-job-radar/ (a placeholder until Stage 4)
 
-> **Status: in development.** Stage 2 of 6. See the [roadmap](#roadmap).
+> **Status: in development.** Stage 3 of 6. See the [roadmap](#roadmap).
 
 ## How it will work
 
@@ -22,8 +22,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | Stage | What | Status |
 |---|---|---|
 | 1 | Repo, CI and placeholder site | Done |
-| 2 | Job scanner (Greenhouse, Lever, Ashby) | In review |
-| 3 | Resume reading and job matching | Planned |
+| 2 | Job scanner (Greenhouse, Lever, Ashby) | Done |
+| 3 | Resume reading and job matching | In review |
 | 4 | Website: upload, results, tracker | Planned |
 | 5 | Daily automatic scan and deploy | Planned |
 | 6 | Privacy, security and v1.0 launch | Planned |
@@ -56,14 +56,34 @@ Find the company's careers page and edit [`scanner/companies.json`](scanner/comp
 | Lever | `jobs.lever.co/acme` | `"acme"` to `lever` |
 | Ashby | `jobs.ashbyhq.com/acme` | `"acme"` to `ashby` |
 
-## Develop
+## Matching
 
-You need Node 20 or later. There are no dependencies to install.
+`site/match.js` turns resume text into a profile and scores each job. It runs in the browser, and the same code runs in the tests.
+
+- **Profile:** the skills found ([`site/skills.js`](site/skills.js)), years of experience, the kinds of role, and whether the resume shows people management. The resume text itself is not kept.
+- **Years:** a stated number ("6+ years of experience") wins. Otherwise the dates in the Experience section are added up, counting overlaps once and ignoring Education.
+- **Fit score (out of 100):**
+  - Skills: up to 60, for the share of the job's skills you have (counting up to 10 of them). Halved if you have none of the skills named in the job title.
+  - Kind of role: 25 for your main kind, 20 for another of yours, and partial credit for related kinds.
+  - Experience: up to 15, for the years asked for and the level in the title. Manager roles need a management background.
+- **Grades:** **A** is 70 or more with a good experience fit, **B** is 50 or more, and **C** is 35 or more.
+
+`site/resume-file.js` reads PDF, Word (.docx) and text files in the browser. The PDF and Word readers (pdf.js and mammoth) are saved in [`site/vendor/`](site/vendor/README.md), so nothing is loaded from other sites.
 
 ```sh
-npm run check   # syntax-check every JavaScript file
-npm test        # unit tests
-npm run serve   # preview the site at http://localhost:8080
+node scripts/match-report.mjs site/data 10   # top 10 jobs for each sample resume, for review
+```
+
+## Develop
+
+You need Node 20 or later. The site and the scanner have no dependencies. The browser tests use Playwright.
+
+```sh
+npm run check          # syntax-check every JavaScript file
+npm test               # unit tests
+npm ci && npx playwright install chromium
+npm run test:browser   # read the sample resumes as PDF, Word and text in headless Chromium
+npm run serve          # preview the site at http://localhost:8080
 ```
 
 ## License

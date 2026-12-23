@@ -1,0 +1,23 @@
+Sam Okafor
+Frontend Engineer · Toronto, ON
+
+Profile
+Frontend engineer with 5+ years of experience building fast, accessible web apps in React and TypeScript.
+
+Work Experience
+Frontend Engineer, Brightcart (e-commerce)
+March 2022 - Present
+- Led the rebuild of the checkout in React, TypeScript and Next.js; conversion up 9%.
+- Built a design system with accessible components (HTML, CSS, ARIA).
+- Introduced GraphQL on the client and Jest/Playwright test automation.
+
+Web Developer, Pixel & Co
+August 2019 - February 2022
+- Built marketing sites and dashboards with Vue and JavaScript.
+- Worked with the Node.js team on a REST API for the CMS.
+
+Education
+B.A. Interactive Media, 2015 - 2019
+
+Skills
+React, TypeScript, JavaScript, Next.js, Vue, HTML/CSS, GraphQL, Node.js, Jest

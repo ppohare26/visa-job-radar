@@ -1,0 +1,25 @@
+Chris Novak
+Site Reliability Engineer · Dublin, Ireland
+
+Summary
+SRE with 3 years of experience keeping cloud platforms fast and boring.
+
+Professional Experience
+Site Reliability Engineer, Cloudnest
+Sept 2023 – Present
+- Run 40 Kubernetes clusters on AWS with Terraform; on-call lead.
+- Built observability with Prometheus and Grafana; cut alert noise by 60%.
+- CI/CD pipelines in GitHub Actions; Docker image hardening.
+
+Junior DevOps Engineer, Hostwise
+Jan 2022 – Aug 2023
+- Linux administration, Bash and Python automation, networking.
+
+Projects
+Home lab: k3s cluster with Terraform and Ansible, 2019 – 2021
+
+Education
+B.Eng. Computer Engineering, 2017 - 2021
+
+Skills
+Kubernetes, AWS, Terraform, Docker, Prometheus, Grafana, CI/CD, Linux, Bash, Python, Networking, SRE

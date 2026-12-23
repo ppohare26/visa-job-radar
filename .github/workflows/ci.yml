@@ -32,6 +32,22 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  browser:
+    name: Browser tests (resume files)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install test tools
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Read sample resumes as PDF, Word and text
+        run: npm run test:browser
+
   workflows:
     name: Lint workflows
     runs-on: ubuntu-latest

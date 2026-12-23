@@ -1,0 +1,19 @@
+Ravi Deshmukh
+Machine Learning Engineer
+Berlin, Germany
+
+EXPERIENCE
+ML Engineer, Vizora AI                                08/2022 - Present
+- Train and deploy deep learning models in PyTorch for computer vision (defect detection).
+- Built an LLM-based search assistant using RAG over product manuals; evaluation pipeline in Python.
+- MLOps: model serving on Kubernetes, feature pipelines, monitoring for drift.
+
+Machine Learning Engineer, Insightful Health          01/2020 - 07/2022
+- NLP models for clinical notes with TensorFlow and scikit-learn; statistics for model evaluation.
+- Python services with FastAPI; Docker; GCP.
+
+EDUCATION
+M.S. Computer Science (Machine Learning), 09/2018 - 12/2019
+
+SKILLS
+Python, PyTorch, TensorFlow, scikit-learn, LLMs, RAG, NLP, Computer Vision, FastAPI, Docker, Kubernetes, GCP, SQL
