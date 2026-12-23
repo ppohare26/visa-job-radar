@@ -124,7 +124,11 @@ export function roleFamilies(skills, text) {
 const MANAGES = /\b(engineering manager|people manager|managed (a |an )?(team|group)|manag(e|ed|ing) \d+ (engineers|people|reports)|direct reports|head of|director of|led a team of)\b/i;
 
 /** Everything the matcher needs, from resume text. The text itself is not kept. */
+// A resume is a few pages; anything past this is ignored, so a huge file can't freeze the page.
+export const MAX_RESUME_CHARS = 100_000;
+
 export function profileFromText(text, now = new Date()) {
+  text = String(text || "").slice(0, MAX_RESUME_CHARS);
   const skills = findSkills(text);
   const { years, source } = yearsOfExperience(text, now);
   return { skills, years, yearsSource: source, families: roleFamilies(skills, text), manages: MANAGES.test(String(text || "")) };

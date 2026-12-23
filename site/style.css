@@ -204,3 +204,10 @@ dialog textarea { width: 100%; margin: 10px 0 14px; font-size: 13px; }
   .top select, .setup, .tools, .search, .acts, .tabs, .notes, .foot { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* Privacy page */
+.prose { max-width: 760px; padding-top: 24px; padding-bottom: 48px; }
+.prose h1 { font-size: clamp(26px, 4vw, 34px); margin: 8px 0 12px; }
+.prose h2 { font-size: 19px; margin: 28px 0 8px; }
+.prose p, .prose li { color: var(--ink-2); }
+.prose b, .prose strong { color: var(--ink); }
