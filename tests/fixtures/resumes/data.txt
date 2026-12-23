@@ -1,0 +1,22 @@
+Mei Lin Zhang
+Data Engineer · London, UK
+
+EXPERIENCE
+
+Data Engineer — Streamwave (music streaming)
+2021 – Present
+• Own the batch and streaming pipelines: Spark and Flink jobs fed from Kafka, orchestrated with Airflow.
+• Modelled the warehouse in dbt on Snowflake; built the ETL for royalty reporting.
+• Python and SQL every day; BigQuery for ad-hoc analysis.
+
+Analytics Engineer — Retailio
+2019 – 2021
+• Built dbt models and Tableau dashboards for merchandising.
+• Wrote Python data quality checks with pandas.
+
+EDUCATION
+M.Sc. Data Science, City University, 2017 – 2019
+B.Sc. Mathematics, 2013 – 2017
+
+SKILLS
+Python, SQL, Spark, Flink, Kafka, Airflow, dbt, Snowflake, BigQuery, pandas, Tableau, AWS

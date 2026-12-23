@@ -114,9 +114,9 @@ export const SKILLS = [
   ["Fraud/Risk", "\\bfraud\\b|\\bfinancial crime\\b|\\banti-money laundering\\b|\\bAML\\b|\\bKYC\\b|risk (scoring|platform|engine)", "i", []],
   ["Fintech/Banking", "\\bfintech\\b|\\bbanking\\b|\\bledger\\b|\\bCBDC\\b|core banking|\\btrading\\b", "i", []],
   ["Crypto/Web3", "\\bblockchain\\b|\\bcrypto(currency)?\\b|\\bweb3\\b|\\bDeFi\\b", "i", []],
-  ["Streaming/Media", "\\bvideo streaming\\b|\\bOTT\\b|\\bmedia streaming\\b|\\bVOD\\b", "i", []],
+  ["Streaming/Media", "\\b(video|music|audio|media) streaming\\b|\\bstreaming (service|platform|media)\\b|\\bOTT\\b|\\bVOD\\b", "i", []],
   ["E-commerce", "e-?commerce|\\bmarketplace\\b|\\bcheckout\\b", "i", []],
-  ["Healthcare", "\\bhealthcare\\b|\\bhealth ?tech\\b|\\bclinical\\b|\\bEHR\\b", "i", []],
+  ["Healthcare", "\\bhealthcare (industry|technology|tech|providers?|systems?|data|platforms?|compan(y|ies)|organi[sz]ations?|space|sector|customers?|payers?)\\b|\\bhealth ?tech\\b|\\bdigital health\\b|\\bclinical\\b|\\bEHR\\b|\\bHIPAA\\b", "i", []],
 ];
 
 export const FAMILIES = {
@@ -145,10 +145,13 @@ export function findSkills(text) {
 export function titleFamily(title) {
   const t = title.toLowerCase();
   if (/full[\s-]?stack/.test(t)) return "fullstack";
+  // An explicit "Backend …" title wins over the team name ("Backend Engineer, Identity", "… ML Platform").
+  if (/back[\s-]?end/.test(t)) return "backend";
   if (/machine learning|\bml\b|\bai\b|research (engineer|scientist)|applied scientist|\bllm|nlp|computer vision/.test(t)) return "ml";
   if (/data (engineer|platform|infrastructure)|analytics engineer|data scientist|data analyst|\betl\b|business intelligence|\bbi\b/.test(t)) return "data";
+  // "Security Engineer, Infrastructure Security" is a security role, so security is checked before infrastructure.
+  if (/\bsecurity\b|appsec|detection|threat|\bidentity\b|cryptograph/.test(t)) return "security";
   if (/\bsre\b|site reliability|devops|platform|infrastructure|cloud|kubernetes|reliability|production engineer|systems engineer|network/.test(t)) return "devops";
-  if (/security|appsec|detection|threat|identity|crypto(graphy)?/.test(t)) return "security";
   if (/\bios\b|android|mobile|react native|flutter/.test(t)) return "mobile";
   if (/front[\s-]?end|\bui\b|web engineer|design engineer/.test(t)) return "frontend";
   if (/\bqa\b|quality|test|sdet/.test(t)) return "qa";

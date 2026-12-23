@@ -1,0 +1,132 @@
+{
+  "_comment": "What the matcher must find in each made-up sample resume. 'skills' must all be found; 'notSkills' must not be.",
+  "backend": {
+    "years": 8,
+    "yearsSource": "dates",
+    "family": "backend",
+    "skills": [
+      "Go",
+      "Java",
+      "Spring",
+      "Kafka",
+      "PostgreSQL",
+      "Redis",
+      "gRPC",
+      "REST APIs",
+      "Microservices",
+      "Event-driven",
+      "Docker",
+      "Kubernetes",
+      "AWS",
+      "Terraform",
+      "Linux",
+      "Observability",
+      "Payments",
+      "Fraud/Risk",
+      "Fintech/Banking"
+    ],
+    "notSkills": [
+      "JavaScript",
+      "React",
+      "C"
+    ]
+  },
+  "frontend": {
+    "years": 5,
+    "yearsSource": "stated",
+    "family": "frontend",
+    "skills": [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "Next.js",
+      "Vue",
+      "HTML/CSS",
+      "GraphQL",
+      "Node.js",
+      "Test automation",
+      "E-commerce",
+      "REST APIs"
+    ],
+    "notSkills": [
+      "Java",
+      "Go",
+      "React Native"
+    ]
+  },
+  "data": {
+    "years": 8,
+    "yearsSource": "dates",
+    "family": "data",
+    "skills": [
+      "Python",
+      "SQL",
+      "Spark",
+      "Flink",
+      "Kafka",
+      "Airflow",
+      "dbt",
+      "Snowflake",
+      "BigQuery",
+      "ETL",
+      "pandas",
+      "Tableau/Power BI",
+      "AWS",
+      "Streaming/Media"
+    ],
+    "notSkills": [
+      "Go",
+      "React"
+    ]
+  },
+  "ml": {
+    "years": 7,
+    "yearsSource": "dates",
+    "family": "ml",
+    "skills": [
+      "Python",
+      "PyTorch",
+      "TensorFlow",
+      "Deep learning",
+      "Machine learning",
+      "LLMs",
+      "RAG",
+      "NLP",
+      "Computer vision",
+      "Statistics",
+      "FastAPI",
+      "Docker",
+      "Kubernetes",
+      "GCP",
+      "SQL",
+      "Healthcare",
+      "pandas"
+    ],
+    "notSkills": [
+      "React",
+      "Go"
+    ]
+  },
+  "devops": {
+    "years": 3,
+    "yearsSource": "stated",
+    "family": "devops",
+    "skills": [
+      "Kubernetes",
+      "AWS",
+      "Terraform",
+      "Docker",
+      "CI/CD",
+      "Linux",
+      "Bash",
+      "Python",
+      "Networking",
+      "SRE",
+      "Observability"
+    ],
+    "notSkills": [
+      "React",
+      "Java"
+    ]
+  }
+}

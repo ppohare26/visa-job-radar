@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>resume-file test harness</title></head>
+<body>
+<input type="file" id="file">
+<script type="module">
+  import { readResumeFile } from "/site/resume-file.js";
+  import { profileFromText } from "/site/match.js";
+  const input = document.getElementById("file");
+  input.addEventListener("change", async () => {
+    window.__result = null;
+    try {
+      const text = await readResumeFile(input.files[0]);
+      window.__result = { ok: true, text, profile: profileFromText(text, new Date("2026-12-22T12:00:00Z")) };
+    } catch (e) {
+      window.__result = { ok: false, error: e.message, cause: e.cause ? String(e.cause.stack || e.cause) : null };
+    }
+  });
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -84,7 +84,8 @@ test("isTechRole keeps engineering roles and drops sales, support and non-softwa
   for (const t of ["Senior Software Engineer", "Backend Developer (Go)", "Data Scientist", "Staff SRE", "Machine Learning Engineer", "Engineering Manager, Payments", "Member of Technical Staff", "Software Engineer, Revenue Platform", "Software Engineer, AI Assistant"])
     assert.ok(isTechRole(t), t);
   for (const t of ["Sales Engineer", "Solutions Architect", "Account Executive", "Mechanical Engineer", "Technical Recruiter", "Customer Support Engineer", "Forward Deployed Engineer", "Marketing Manager",
-    "Structural Engineer, Data Center Infrastructure", "Executive Assistant, Engineering", "Customer Architect Observability", "GTM Engineer"])
+    "Structural Engineer, Data Center Infrastructure", "Executive Assistant, Engineering", "Customer Architect Observability", "GTM Engineer",
+    "Senior Technical Services Engineer", "Senior Developer Success Engineer", "Developer Advocate"])
     assert.ok(!isTechRole(t), t);
 });
 
