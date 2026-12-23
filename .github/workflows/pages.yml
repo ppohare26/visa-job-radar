@@ -1,31 +1,97 @@
-name: Deploy site
+name: Daily scan and deploy
 
+# Every day at 11:15 UTC (decision D) and on every push to main: scan the company job boards,
+# check the result against the health rules, and publish the site with that day's jobs.
+#   - Scheduled run: publishes only a fresh, healthy scan. Otherwise the run fails (GitHub emails the
+#     repo owner) and nothing is deployed, so yesterday's site stays up.
+#   - Push to main / manual run: if today's scan fails the health check, the site is deployed with the
+#     data that's live now, so code changes still go out.
+#   - Pull request that changes the scanner or this workflow: scan and health check only, no deploy.
 on:
+  schedule:
+    - cron: "15 11 * * *"
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "scanner/**"
+      - "site/skills.js"
+      - "scripts/**"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('scan-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SITE_URL: https://ppohare26.github.io/visa-job-radar
 
 jobs:
+  build:
+    name: Scan + health check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      choice: ${{ steps.choose.outputs.choice }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download the job data that's live now
+        run: |
+          mkdir -p previous
+          for f in jobs.json meta.json; do
+            curl -fsSL --retry 2 --max-time 60 "$SITE_URL/data/$f" -o "previous/$f" || { echo "No live $f yet"; rm -f "previous/$f"; }
+          done
+      - name: Scan company job boards
+        id: scan
+        continue-on-error: true
+        timeout-minutes: 32
+        run: node scanner/scan.mjs fresh
+      - name: Choose the data to publish (health gate)
+        id: choose
+        env:
+          FRESH_ONLY: ${{ github.event_name == 'schedule' || github.event_name == 'pull_request' }}
+        run: node scripts/choose-data.mjs fresh previous site/data
+      - name: Scan details
+        if: always()
+        run: |
+          {
+            echo '### Scan meta'
+            echo '```json'
+            cat fresh/meta.json 2>/dev/null || echo "no meta.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scan-data
+          path: fresh
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
   deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
       - id: deployment
         uses: actions/deploy-pages@v5

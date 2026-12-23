@@ -39,4 +39,4 @@ An array of jobs, newest first. Each job:
 
 The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource`, and lists of `failures`, `partial` boards and the `slowest` boards.
 
-`scripts/health.mjs` refuses a scan with fewer than 1,000 jobs, more than 5% failed boards, a run over 30 minutes, or malformed jobs.
+The health rules ([`scripts/lib/health.mjs`](../scripts/lib/health.mjs)) refuse a scan with fewer than 1,000 jobs, more than 5% failed boards, a run over 30 minutes, malformed jobs, or fewer than half the jobs currently published. `scripts/health.mjs` runs them by hand; `scripts/choose-data.mjs` runs them before every deploy.

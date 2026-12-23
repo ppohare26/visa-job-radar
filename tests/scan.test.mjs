@@ -72,7 +72,7 @@ test("health check passes good data and fails thin or broken data", () => {
   const job = (i) => ({ id: `x${i}`, title: "T", company: "C", url: "https://x", countries: ["USA"], posted: "2026-12-20" });
   const write = (jobs, meta) => {
     writeFileSync(join(dir, "jobs.json"), JSON.stringify(jobs));
-    writeFileSync(join(dir, "meta.json"), JSON.stringify({ jobs: jobs.length, boards: 100, boardsFailed: 2, failedShare: 0.02, seconds: 600, ...meta }));
+    writeFileSync(join(dir, "meta.json"), JSON.stringify({ generatedAt: "2026-12-20T11:20:00Z", jobs: jobs.length, boards: 100, boardsFailed: 2, failedShare: 0.02, seconds: 600, ...meta }));
   };
   const run = () => spawnSync(process.execPath, ["scripts/health.mjs", dir], { env: { ...process.env, MIN_JOBS: "3" }, encoding: "utf8" });
 
