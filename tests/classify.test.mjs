@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sponsorship, yearsRequired, salary, isTechRole, plainText, workdayDaysAgo } from "../scanner/lib/classify.mjs";
+import { sponsorship, yearsRequired, salary, isTechRole, plainText, workdayDaysAgo, cleanCompany, nameKey } from "../scanner/lib/classify.mjs";
 
 const label = (text, opts) => sponsorship(text, opts).sponsorship;
 
@@ -81,9 +81,10 @@ test("salary finds a stated pay range", () => {
 });
 
 test("isTechRole keeps engineering roles and drops sales, support and non-software engineering", () => {
-  for (const t of ["Senior Software Engineer", "Backend Developer (Go)", "Data Scientist", "Staff SRE", "Machine Learning Engineer", "Engineering Manager, Payments", "Member of Technical Staff"])
+  for (const t of ["Senior Software Engineer", "Backend Developer (Go)", "Data Scientist", "Staff SRE", "Machine Learning Engineer", "Engineering Manager, Payments", "Member of Technical Staff", "Software Engineer, Revenue Platform", "Software Engineer, AI Assistant"])
     assert.ok(isTechRole(t), t);
-  for (const t of ["Sales Engineer", "Solutions Architect", "Account Executive", "Mechanical Engineer", "Technical Recruiter", "Customer Support Engineer", "Forward Deployed Engineer", "Marketing Manager"])
+  for (const t of ["Sales Engineer", "Solutions Architect", "Account Executive", "Mechanical Engineer", "Technical Recruiter", "Customer Support Engineer", "Forward Deployed Engineer", "Marketing Manager",
+    "Structural Engineer, Data Center Infrastructure", "Executive Assistant, Engineering", "Customer Architect Observability", "GTM Engineer"])
     assert.ok(!isTechRole(t), t);
 });
 
@@ -100,4 +101,22 @@ test("workdayDaysAgo reads Workday's relative dates", () => {
   assert.equal(workdayDaysAgo("Posted 15 Days Ago"), 15, "15 is not read as 5");
   assert.equal(workdayDaysAgo("Posted 30+ Days Ago"), null);
   assert.equal(workdayDaysAgo(undefined), null);
+});
+
+// Wording found in real postings during the Stage 2 QA scan.
+test("sponsorship: real-posting regressions", () => {
+  assert.equal(label("For US based roles only, please note the Company may not be able to employ candidates for this role who have United States work authorization related to certain U.S. visa categories, or support future H-1B sponsorship at this time."), "no", "Roblox: 'may not be able to … sponsorship'");
+  assert.equal(label("Candidates may need to obtain an export license. Cloudflare may not be able to employ persons who would need access to technology controlled under these U.S. export laws without sponsorship for an export license. Cloudflare is proud to be an equal opportunity employer."), "unknown", "Cloudflare: export licences are not visas");
+  assert.equal(label("Visa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate."), "yes", "Anthropic");
+  assert.equal(label("Please note that this position is not eligible for visa sponsorship."), "no", "BILL");
+  assert.equal(label("This role requires U.S. citizenship or permanent residency for FedRAMP compliance."), "no", "Verkada: citizens or green-card holders only, so no visa route");
+});
+
+test("cleanCompany and nameKey", () => {
+  assert.equal(cleanCompany("Gusto, Inc."), "Gusto");
+  assert.equal(cleanCompany("Chime Financial, Inc"), "Chime Financial");
+  assert.equal(cleanCompany("Wolt - English"), "Wolt");
+  assert.equal(cleanCompany("Deliveroo "), "Deliveroo");
+  assert.equal(nameKey("DoorDash USA"), "doordashusa");
+  assert.equal(nameKey("1Password"), "1password");
 });

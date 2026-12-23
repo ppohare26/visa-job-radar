@@ -13,7 +13,7 @@ const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const folded = (re) => new RegExp(fold(re.source), re.flags);
 
 const RAW_PATTERNS = [
-  ["USA", new RegExp(String.raw`\b(United States|USA|U\.S\.A?\.?|US|America|${US_STATES}|${US_CITIES})\b|,\s*(${US_CODES})\b|^(${US_CODES})\s*[-–]`, "i")],
+  ["USA", new RegExp(String.raw`\b(United States|USA|U\.S\.A?\.?|US|America|${US_STATES}|${US_CITIES})\b`, "i")],
   ["Canada", /\b(Canada|Toronto|Vancouver|Montr[eé]al|Ottawa|Calgary|Waterloo|Edmonton|Burnaby|Ontario|Qu[eé]bec|British Columbia|Alberta|Halifax|Winnipeg|Kitchener|Mississauga|Markham)\b|,\s*(ON|BC|QC|AB|MB|NS)\b/i],
   ["UK", /\b(United Kingdom|UK|U\.K\.|Great Britain|England|Scotland|Wales|Northern Ireland|London|Manchester|Edinburgh|Cardiff|Bristol|Oxford|Glasgow|Leeds|Belfast|Birmingham|Nottingham|Reading|Cambridge,?\s*(UK|England|United Kingdom))\b/i],
   ["Ireland", /\b(Ireland|Dublin|Cork|Galway|Limerick)\b/i],
@@ -37,6 +37,10 @@ const RAW_PATTERNS = [
   ["Romania", /\b(Romania|Bucharest|Cluj)\b/i],
   ["Greece", /\b(Greece|Athens)\b/i],
 ];
+// Two-letter state codes ("Austin, TX", "CA - San Jose") are only a fallback: they count when nothing
+// else in that part names a country, so "DE-Berlin" stays Germany. Case-sensitive, so ", in office" isn't Indiana.
+const US_CODE_FALLBACK = new RegExp(String.raw`,\s*(${US_CODES})\b|^(${US_CODES})\s*[-–]`);
+
 export const COUNTRY_PATTERNS = RAW_PATTERNS.map(([c, re]) => [c, folded(re)]);
 export const TARGET_COUNTRIES = COUNTRY_PATTERNS.map(([c]) => c).concat("Europe (any)");
 
@@ -55,6 +59,7 @@ export function countriesOf(location) {
     if (!part || NON_TARGET.test(part)) continue;
     let hit = false;
     for (const [country, re] of COUNTRY_PATTERNS) if (re.test(part)) { found.add(country); hit = true; }
+    if (!hit && US_CODE_FALLBACK.test(part)) { found.add("USA"); hit = true; }
     if (!hit && EUROPE_WIDE.test(part)) europeWide = true;
   }
   const out = COUNTRY_PATTERNS.map(([c]) => c).filter((c) => found.has(c));

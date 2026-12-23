@@ -11,7 +11,7 @@ const DESC = "&lt;p&gt;Build payment APIs in Go, Kafka and PostgreSQL on Kuberne
 
 test("greenhouse: keeps recent tech jobs in target countries and reads the description", async () => {
   const { fetchImpl } = fakeFetch([
-    [/boards\/acme$/, { name: "Acme Inc" }],
+    [/boards\/acme$/, { name: "Acme, Inc." }],
     ["/boards/acme/jobs", { jobs: [
       { id: 1, title: "Senior Backend Engineer", absolute_url: "https://boards.greenhouse.io/acme/jobs/1", location: { name: "New York, NY" }, first_published: iso(2), content: DESC },
       { id: 2, title: "Account Executive", absolute_url: "https://x/2", location: { name: "New York, NY" }, first_published: iso(1), content: "" },
@@ -23,7 +23,7 @@ test("greenhouse: keeps recent tech jobs in target countries and reads the descr
   assert.equal(jobs.length, 1, "drops sales, non-target country and old postings");
   const j = jobs[0];
   assert.equal(j.id, "gh:acme:1");
-  assert.equal(j.company, "Acme Inc");
+  assert.equal(j.company, "Acme", "legal suffix removed");
   assert.deepEqual(j.countries, ["USA"]);
   assert.equal(j.posted, new Date(daysAgo(2)).toISOString().slice(0, 10));
   assert.equal(j.sponsorship, "yes");

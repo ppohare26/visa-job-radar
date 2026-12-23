@@ -15,7 +15,7 @@ export function plainText(html) {
 
 // ---------- Is this a software/tech role? ----------
 const TECH = /\b(engineer(ing)?|developer|programmer|architect|sre|devops|scientist|machine learning|data analyst|analytics engineer|security analyst|tech(nical)? lead|software|sdet|member of technical staff)\b/i;
-const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician)\b/i;
+const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician|structural|(executive|administrative) assistant|gtm|go-to-market|customer (engineer|architect)|deal desk)\b/i;
 
 export function isTechRole(title) {
   return TECH.test(title || "") && !NOT_TECH.test(title || "");
@@ -38,6 +38,8 @@ const NO_SPONSOR = [
   /\brequires?\s+(?:u\.?s\.?|united states)\s+citizenship/i,
   /\b(?:active|current)\s+(?:secret|top secret|ts\/sci|security)\s+clearance\b/i,
   /\b(?:security\s+)?clearance\s+(?:is\s+)?required\b/i,
+  // Lets the window run through abbreviations such as "U.S." but not past the end of a sentence.
+  /\bmay\s+not\s+be\s+able\s+to\b(?:[^.]|(?<=\b[A-Za-z])\.){0,220}?\bsponsor/i,
 ];
 const YES_SPONSOR = [
   /\b(?:we|company|employer)\s+(?:can\s+|will\s+|do\s+|are able to\s+)?sponsor\b/i,
@@ -69,7 +71,8 @@ function firstMatch(text, patterns) {
  *   curated list of companies with a public record of sponsoring US work visas.
  */
 export function sponsorship(text, { knownSponsor = false, inUSA = false } = {}) {
-  const t = text || "";
+  // Sentences about export-control licences ("…without sponsorship for an export license") are not about visas.
+  const t = (text || "").replace(/[^.]*\bexport licen[cs]e[^.]*\.?/gi, " ");
   const no = firstMatch(t, NO_SPONSOR);
   if (no) return { sponsorship: "no", evidence: snippet(t, no.index, no[0].length) };
   const yes = firstMatch(t, YES_SPONSOR);
@@ -104,3 +107,15 @@ export function workdayDaysAgo(postedOn) {
   const m = s.match(/(\d+)\s*days?\s*ago/i);
   return m ? Number(m[1]) : null;
 }
+
+/** "Gusto, Inc." → "Gusto", "Wolt - English" → "Wolt". */
+export function cleanCompany(name) {
+  return String(name || "")
+    .replace(/\s+-\s+(English|EN|Careers|Jobs)$/i, "")
+    .replace(/,?\s+(Inc\.?|LLC|Ltd\.?|Limited|GmbH|Corp\.?|Corporation|S\.?A\.?|B\.?V\.?|plc)$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Lower-case letters and digits only, for comparing names: "DoorDash USA" → "doordashusa". */
+export const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");

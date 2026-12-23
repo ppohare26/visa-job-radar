@@ -19,6 +19,11 @@ const cases = [
   ["Remote (EMEA)", ["Europe (any)"]],
   ["Remote, Europe", ["Europe (any)"]],
   ["São Paulo, Brazil; New York, NY", ["USA"]],
+  ["DE-Berlin-Trion Building", ["Germany"]],
+  ["DE-Germany-Remote; Remote Germany", ["Germany"]],
+  ["CA - San Jose", ["USA"]],
+  ["Denver, CO - Hybrid", ["USA"]],
+  ["Hybrid, in London office", ["UK"]],
 ];
 
 const notTarget = [

@@ -36,7 +36,7 @@ export function ctxFor(fetchImpl, extra = {}) {
       sleep: noSleep,
       nowMs: NOW,
       cutoffMs: daysAgo(30),
-      knownSponsors: new Set(["acme"]),
+      knownSponsors: new Set(["acme"]), // already a nameKey
       prettyName: (s) => s.charAt(0).toUpperCase() + s.slice(1),
       ...extra,
     };

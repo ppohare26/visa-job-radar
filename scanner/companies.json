@@ -1,6 +1,7 @@
 {
   "_comment": "Company job boards scanned every day. To add one, put its board name (the part after the board host in its careers URL) in the right list. See README > Add a company.",
   "_knownSponsors": "Companies with a public record of sponsoring US work visas (H-1B). Used only to label a US job \"Likely\" when its posting says nothing either way. Hand-curated; corrections welcome.",
+  "_workdayLater": "Workday companies are not in the daily scan: Workday refuses most requests from GitHub Actions runners (Stage 2 finding, 2026-12-22). The reader is kept in scanner/lib/sources/workday.mjs; move entries back to \"workday\" to try again.",
   "greenhouse": [
     "stripe",
     "coinbase",
@@ -91,7 +92,26 @@
     "intercom",
     "squarespace",
     "duolingo",
-    "asana"
+    "asana",
+    "anthropic",
+    "scaleai",
+    "roblox",
+    "nextdoor",
+    "pagerduty",
+    "mixpanel",
+    "gofundme",
+    "peloton",
+    "verkada",
+    "togetherai",
+    "klaviyo",
+    "boxinc",
+    "rubrik",
+    "epicgames",
+    "riotgames",
+    "lucidmotors",
+    "waymo",
+    "nuro",
+    "fanduel"
   ],
   "lever": [
     "palantir",
@@ -132,9 +152,28 @@
     "pennylane",
     "alan",
     "qonto",
-    "ledger"
+    "ledger",
+    "snowflake",
+    "benchling",
+    "thumbtack",
+    "amplitude",
+    "pleo",
+    "cerebras",
+    "elevenlabs",
+    "perplexity",
+    "harvey",
+    "clickhouse",
+    "temporal",
+    "airwallex",
+    "snyk",
+    "1password",
+    "doctolib",
+    "backmarket",
+    "mollie",
+    "quora"
   ],
-  "workday": [
+  "workday": [],
+  "workdayLater": [
     {
       "name": "PayPal",
       "host": "paypal.wd1.myworkdayjobs.com",

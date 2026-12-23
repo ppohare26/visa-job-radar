@@ -13,6 +13,7 @@ import { lever } from "./lib/sources/lever.mjs";
 import { ashby } from "./lib/sources/ashby.mjs";
 import { workday } from "./lib/sources/workday.mjs";
 import { makePacer } from "./lib/pacer.mjs";
+import { nameKey } from "./lib/classify.mjs";
 
 const SOURCES = { greenhouse, lever, ashby, workday };
 // How many boards of each kind run at once. Workday boards run one after another
@@ -26,6 +27,7 @@ const NAMES = {
   singlestore: "SingleStore", planetscale: "PlanetScale", gocardless: "GoCardless", hellofresh: "HelloFresh",
   sofi: "SoFi", mongodb: "MongoDB", gitlab: "GitLab", bitgo: "BitGo", n26: "N26", sumup: "SumUp",
   shieldai: "Shield AI", ionos: "IONOS", solarisbank: "Solaris", whoop: "WHOOP",
+  elevenlabs: "ElevenLabs", clickhouse: "ClickHouse", backmarket: "Back Market", "1password": "1Password",
 };
 export const prettyName = (slug) => NAMES[slug] || String(slug).replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
 
@@ -65,7 +67,7 @@ export async function runScan({
     sleep,
     nowMs,
     cutoffMs: nowMs - maxAgeDays * 864e5,
-    knownSponsors: new Set((config.knownSponsors || []).map((s) => s.toLowerCase())),
+    knownSponsors: new Set((config.knownSponsors || []).map(nameKey)),
     prettyName,
     workday: wd,
     workdayPacer,
