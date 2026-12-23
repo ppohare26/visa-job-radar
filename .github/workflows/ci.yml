@@ -33,7 +33,7 @@ jobs:
         run: npm test
 
   browser:
-    name: Browser tests (resume files)
+    name: Browser tests (resume files + site end to end)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
