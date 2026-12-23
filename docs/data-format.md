@@ -1,0 +1,42 @@
+# Data format
+
+The daily scan writes two files, which are published with the site under `data/`.
+
+## `jobs.json`
+
+An array of jobs, newest first. Each job:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | `<source>:<board>:<posting id>`. Stable from day to day, so the website can remember statuses |
+| `source` | `gh` \| `lv` \| `ab` \| `wd` | Greenhouse, Lever, Ashby or Workday |
+| `title` | string | Job title as posted |
+| `company` | string | Company name |
+| `url` | string | Link to the posting on the company's own career site |
+| `location` | string | Location text as posted (several places are joined with `; `) |
+| `countries` | string[] | Target countries found in `location`: `USA`, `Canada`, `UK`, `Ireland`, `Germany`, … or `Europe (any)` |
+| `remote` | boolean | The location mentions remote work |
+| `posted` | `YYYY-MM-DD` | Date first published (Workday gives only "N days ago", so it's computed from that) |
+| `family` | string | Kind of role from the title: `backend`, `frontend`, `fullstack`, `mobile`, `data`, `ml`, `devops`, `security`, `qa`, `embedded` |
+| `level` | string | From the title: `intern`, `junior`, `mid`, `senior`, `staff`, `principal`, `manager` |
+| `yearsMin` | number \| null | Smallest "N+ years of experience" the posting asks for |
+| `skills` | string[] | Skills mentioned in the title and description (see `site/skills.js`) |
+| `salary` | string \| null | Pay range, if the posting states one |
+| `sponsorship` | `yes` \| `no` \| `likely` \| `unknown` | What the posting says about visa sponsorship (below) |
+| `evidence` | string | The sentence that decided `yes` or `no`; empty otherwise |
+| `described` | boolean | `false` when only the listing was read, not the full description (some older Workday jobs) |
+
+### Sponsorship labels
+
+| Label | Rule |
+|---|---|
+| `no` | The posting says it won't sponsor, requires work authorization "without sponsorship", requires US citizenship, or requires a security clearance. Wins over `yes` if a posting says both |
+| `yes` | The posting offers visa sponsorship or visa/immigration support |
+| `likely` | The posting says neither, the job is in the USA, and the company is on the `knownSponsors` list in `scanner/companies.json` |
+| `unknown` | The posting says neither. Ask the recruiter |
+
+## `meta.json`
+
+The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource`, and lists of `failures`, `partial` boards and the `slowest` boards.
+
+`scripts/health.mjs` refuses a scan with fewer than 1,000 jobs, more than 5% failed boards, a run over 30 minutes, or malformed jobs.

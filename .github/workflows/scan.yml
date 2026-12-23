@@ -1,0 +1,49 @@
+name: Scan
+
+# Runs the real job scan on GitHub's runners and checks it against the health thresholds.
+# On pull requests that change the scanner, and on demand. Publishing comes in Stage 5.
+on:
+  pull_request:
+    paths:
+      - "scanner/**"
+      - "site/skills.js"
+      - "scripts/health.mjs"
+      - ".github/workflows/scan.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Live scan + health check
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Scan company job boards
+        run: node scanner/scan.mjs site/data
+      - name: Health check
+        run: node scripts/health.mjs site/data
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Scan result'
+            echo '```json'
+            cat site/data/meta.json 2>/dev/null || echo "no meta.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scan-data
+          path: site/data
+          retention-days: 7
