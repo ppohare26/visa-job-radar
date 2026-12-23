@@ -112,7 +112,7 @@ export const SKILLS = [
   // Domains
   ["Payments", "\\bpayments?\\b|card network|\\bacquiring\\b|\\bremittance\\b", "i", []],
   ["Fraud/Risk", "\\bfraud\\b|\\bfinancial crime\\b|\\banti-money laundering\\b|\\bAML\\b|\\bKYC\\b|risk (scoring|platform|engine)", "i", []],
-  ["Fintech/Banking", "\\bfintech\\b|\\bbanking\\b|\\bledger\\b|\\bCBDC\\b|core banking|\\btrading\\b", "i", []],
+  ["Fintech/Banking", "\\bfintech\\b|\\bbanking\\b|\\bledger\\b|core banking|\\btrading\\b", "i", []],
   ["Crypto/Web3", "\\bblockchain\\b|\\bcrypto(currency)?\\b|\\bweb3\\b|\\bDeFi\\b", "i", []],
   ["Streaming/Media", "\\b(video|music|audio|media) streaming\\b|\\bstreaming (service|platform|media)\\b|\\bOTT\\b|\\bVOD\\b", "i", []],
   ["E-commerce", "e-?commerce|\\bmarketplace\\b|\\bcheckout\\b", "i", []],

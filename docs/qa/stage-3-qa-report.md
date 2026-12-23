@@ -39,7 +39,7 @@
 | Security role filed as DevOps | "Security Engineer, Infrastructure Security" | Security is checked before infrastructure. An explicit "Backend …" title wins over the team name. "crypto" alone no longer means security |
 
 **Round 2 (final, in the match report): judged sensible.**
-- **Backend** (Go, Kafka, payments; 8 yrs): Go-heavy backend roles, among them Roblox, Okta streaming, SumUp "Senior Backend Engineer (Golang)", Airwallex, PagerDuty and GitLab "(Go)". All are A.
+- **Backend** (Python/Django, RabbitMQ, MySQL, e-commerce; 8 yrs): Python backend roles at Back Market, Reddit, Roblox and Twilio lead the list. (This sample was replaced in Stage 4 with a different made-up stack; the match report was regenerated then.)
 - **Frontend** (React, TypeScript; 5 yrs): BILL frontend (A), Roblox, FanDuel, OpenAI and Stripe frontend. The Staff and Design Engineer stretches are correctly B.
 - **Data** (Spark, Airflow, dbt; 8 yrs): OpenAI, FanDuel, Twilio, Riskified and Discord data engineering, plus analytics engineering. See the limits below for analyst roles.
 - **ML** (PyTorch, LLMs; 7 yrs): Epic Games, Waymo, Nuro, Twilio ML, Reddit ML platform and OpenAI. All relevant.

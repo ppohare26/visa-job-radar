@@ -171,9 +171,10 @@ export function scoreJob(job, profile) {
   if (job.level === "manager" && !profile.manages) expPart = Math.min(expPart, 3);
 
   const total = Math.round(skillPart + rolePart + expPart);
-  // An A means "apply": it also needs a good (or unknown) experience fit. A stretch is at best a B.
+  // An A means "apply": it also needs a good (or unknown) experience fit and at least 3 of the job's
+  // skills (two generic ones such as "REST APIs" and "CI/CD" aren't enough). Otherwise it's at best a B.
   let g = grade(total);
-  if (g === "A" && expPart < 10) g = "B";
+  if (g === "A" && (expPart < 10 || matched.length < 3)) g = "B";
   return { total, grade: g, matched, missing, parts: { skills: Math.round(skillPart), role: rolePart, experience: expPart } };
 }
 

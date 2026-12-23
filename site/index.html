@@ -3,41 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Visa Job Radar: coming soon</title>
-<meta name="description" content="A free site that matches freshly posted tech jobs to your resume, with visa-sponsorship signals. Coming soon.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Visa Job Radar: fresh tech jobs that fit your resume</title>
+<meta name="description" content="Add your resume, pick countries, and see freshly posted tech jobs from company career sites, ranked by fit, with what each posting says about visa sponsorship. Free. Your resume never leaves your browser.">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2310223a'/><circle cx='16' cy='16' r='9' fill='none' stroke='%234fb3e8' stroke-width='2'/><path d='M16 16 L26 9' stroke='%23ff7a1a' stroke-width='3' stroke-linecap='round'/></svg>">
-<style>
-  :root { --ink: #10223a; --ink-2: #4a5b70; --bg: #f5f8fb; --card: #fff; --line: #dbe3ec; --sky: #0d6fa3; --orange: #ff7a1a; color-scheme: light dark; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #e6eef7; --ink-2: #9fb0c3; --bg: #0b1726; --card: #10213a; --line: #22364d; --sky: #7ccaf2; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 620px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 36px 34px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; margin-bottom: 22px; }
-  h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
-  p { margin: 0 0 14px; color: var(--ink-2); }
-  ul { margin: 0 0 18px; padding-left: 20px; color: var(--ink-2); }
-  li { margin: 6px 0; }
-  li b { color: var(--ink); font-weight: 600; }
-  .tag { display: inline-block; font-size: 13px; font-weight: 600; color: #1a0d00; background: var(--orange); border-radius: 999px; padding: 3px 12px; margin-bottom: 16px; }
-  a { color: var(--sky); }
-</style>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<main>
-  <div class="brand">
-    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="currentColor"/><circle cx="16" cy="16" r="9" fill="none" stroke="#4fb3e8" stroke-width="2"/><path d="M16 16 L26 9" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"/></svg>
-    Visa Job Radar
+<a class="skip" href="#results">Skip to the job list</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="currentColor"/><circle cx="16" cy="16" r="9" fill="none" stroke="#4fb3e8" stroke-width="2"/><path d="M16 16 L26 9" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"/></svg>
+      Visa Job Radar
+    </a>
+    <p class="updated" id="updated">Loading today's jobs…</p>
+    <label class="theme"><span class="sr-only">Colour theme</span>
+      <select id="theme">
+        <option value="auto">Theme: auto</option>
+        <option value="light">Theme: light</option>
+        <option value="dark">Theme: dark</option>
+      </select>
+    </label>
   </div>
-  <span class="tag">Coming soon</span>
-  <h1>Fresh tech jobs that fit your resume, with visa signals.</h1>
-  <p>A free website that will:</p>
-  <ul>
-    <li><b>Check company career sites every morning</b> in the USA, Canada, the UK and Europe, using the companies' own job boards.</li>
-    <li><b>Rank new jobs by how well they fit your resume.</b> Your resume is read in your browser and never uploaded.</li>
-    <li><b>Show what each posting says about visa sponsorship,</b> and let you track your applications.</li>
-  </ul>
-  <p>Free to use, free to run, and open source. Follow the build on <a href="https://github.com/ppohare26/visa-job-radar">GitHub</a>.</p>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Fresh tech jobs that fit your resume, with visa signals.</h1>
+    <p>Every morning we read the career pages of tech companies in the USA, Canada, the UK and Europe. Add your resume and we rank what's new by how well it fits you. <strong>Your resume is read in this browser and is never uploaded.</strong></p>
+  </section>
+
+  <div class="setup">
+    <section class="card" id="step-resume" aria-labelledby="h-resume">
+      <h2 id="h-resume"><span class="num" aria-hidden="true">1</span> Your resume</h2>
+      <div class="drop" id="drop">
+        <input type="file" id="file" class="sr-only" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+        <label for="file" class="btn">Choose a file</label>
+        <p class="muted small">or drop it here. PDF, Word (.docx) or text, up to 10 MB.</p>
+      </div>
+      <details class="paste">
+        <summary>Or paste the text instead</summary>
+        <label for="paste" class="sr-only">Resume text</label>
+        <textarea id="paste" rows="7" placeholder="Paste your resume text here…"></textarea>
+        <button class="btn ghost" id="use-paste" type="button">Use this text</button>
+      </details>
+      <p class="status" id="file-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="step-profile" aria-labelledby="h-profile">
+      <h2 id="h-profile"><span class="num" aria-hidden="true">2</span> Your profile</h2>
+      <p class="muted small">This is what matching uses. Fix anything we got wrong; changes apply straight away.</p>
+      <fieldset class="field">
+        <legend>Skills <span class="muted" id="n-skills"></span></legend>
+        <ul class="chips" id="chips" aria-label="Your skills"></ul>
+        <div class="add-skill">
+          <label for="skill-input" class="sr-only">Add a skill</label>
+          <input id="skill-input" list="skill-list" placeholder="Add a skill, e.g. Python" autocomplete="off">
+          <datalist id="skill-list"></datalist>
+          <button class="btn ghost" id="add-skill" type="button">Add</button>
+        </div>
+      </fieldset>
+      <div class="row">
+        <div class="field">
+          <label for="years">Years of experience</label>
+          <input type="number" id="years" min="0" max="50" step="1" inputmode="numeric">
+          <span class="muted small" id="years-hint"></span>
+        </div>
+        <div class="field">
+          <label for="main-family">Main kind of role</label>
+          <select id="main-family"></select>
+        </div>
+      </div>
+      <fieldset class="field">
+        <legend>Also open to</legend>
+        <div class="checks" id="other-families"></div>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="manages"> I've managed people (ranks manager jobs higher)</label>
+    </section>
+
+    <section class="card" id="step-prefs" aria-labelledby="h-prefs">
+      <h2 id="h-prefs"><span class="num" aria-hidden="true">3</span> Where and what</h2>
+      <fieldset class="field">
+        <legend>Countries</legend>
+        <div class="checks" id="countries"></div>
+      </fieldset>
+      <div class="row">
+        <div class="field">
+          <label for="visa">Visa</label>
+          <select id="visa"></select>
+        </div>
+        <div class="field">
+          <label for="age">Posted within</label>
+          <select id="age"></select>
+        </div>
+        <div class="field">
+          <label for="fit">Show fit</label>
+          <select id="fit">
+            <option value="A">A only</option>
+            <option value="B">A and B</option>
+            <option value="C">A, B and C</option>
+            <option value="all">Everything</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="remote-only"> Remote only</label>
+        <label class="check"><input type="checkbox" id="hide-levels"> Hide internships and manager roles</label>
+      </div>
+    </section>
+  </div>
+
+  <section class="results" id="results" aria-label="Jobs" tabindex="-1">
+    <div class="tabs" role="tablist" aria-label="Job lists">
+      <button class="tab" id="tab-matches" type="button" role="tab" aria-selected="true" aria-controls="panel" data-tab="matches">Matches <span id="n-matches" class="pill"></span></button>
+      <button class="tab" id="tab-mine" type="button" role="tab" aria-selected="false" aria-controls="panel" data-tab="mine" tabindex="-1">My applications <span id="n-mine" class="pill"></span></button>
+    </div>
+    <div id="panel" role="tabpanel" aria-labelledby="tab-matches">
+      <div class="toolbar">
+        <div class="field search">
+          <label for="q" class="sr-only">Search jobs</label>
+          <input id="q" type="search" placeholder="Search company, title or skill">
+        </div>
+        <p class="muted small" id="summary" aria-live="polite"></p>
+        <div class="tools">
+          <button class="btn ghost" id="unhide" type="button" hidden>Unhide</button>
+          <button class="btn ghost" id="csv" type="button">Download CSV</button>
+          <button class="btn ghost" id="prompt" type="button" title="Copies your profile and these jobs, so any AI chat can give you a second opinion">Copy for an AI chat</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="jobs">
+          <caption class="sr-only" id="caption">Jobs</caption>
+          <thead><tr>
+            <th scope="col">Fit</th><th scope="col">Role</th><th scope="col">Location</th><th scope="col">Posted</th><th scope="col">Visa</th><th scope="col">Skills</th><th scope="col">Application</th><th scope="col"><span class="sr-only">Actions</span></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+      <button class="btn ghost more" id="more" type="button" hidden>Show more</button>
+    </div>
+  </section>
+
+  <section class="card notes" aria-labelledby="h-notes">
+    <h2 id="h-notes">How to read this</h2>
+    <ul>
+      <li><b>Fit</b> is out of 100: up to 60 for how many of the posting's skills you have, 25 for the kind of role, and 15 for experience. <span class="fit A">A</span> is a strong fit, <span class="fit B">B</span> is worth a look, <span class="fit C">C</span> is a stretch. Open <b>Details</b> on a job to see the breakdown.</li>
+      <li><b>Visa</b> is what the posting itself says. <span class="badge yes">Sponsors</span> it mentions visa sponsorship or relocation support. <span class="badge likely">Likely</span> it doesn't say, but the company has a record of sponsoring US visas. <span class="badge unknown">Check</span> it doesn't say: ask the recruiter. <span class="badge no">No</span> it says it won't sponsor. Details shows the sentence we found.</li>
+      <li>Every link goes to the company's own career page. The list is refreshed every morning and closed postings drop off. Jobs you track stay in My applications even after they close.</li>
+      <li><b>Your privacy:</b> your resume is read on this device and isn't uploaded or saved. Your profile, choices and applications are saved in this browser only. <button class="linkish" id="forget" type="button">Forget everything on this device</button></li>
+      <li>This is a helper, not legal or immigration advice. Always confirm sponsorship with the employer.</li>
+    </ul>
+  </section>
 </main>
+
+<footer class="wrap foot">
+  <p>Free and open source. <a href="https://github.com/ppohare26/visa-job-radar">Suggest a company or report a problem on GitHub</a>.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <h2 id="copy-title">Copy this text</h2>
+  <p class="muted small">Your browser didn't allow copying automatically. Select all the text below, copy it, and paste it into any AI chat.</p>
+  <label for="copy-text" class="sr-only">Text to copy</label>
+  <textarea id="copy-text" rows="12" readonly></textarea>
+  <button class="btn" id="copy-close" type="button">Close</button>
+</dialog>
 </body>
 </html>

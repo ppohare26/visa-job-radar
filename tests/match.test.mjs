@@ -25,7 +25,7 @@ test("the profile keeps no resume text", () => {
   const p = profileFromText(fixture("backend.txt"), NOW);
   assert.deepEqual(Object.keys(p).sort(), ["families", "manages", "skills", "years", "yearsSource"]);
   assert.equal(typeof p.manages, "boolean");
-  assert.ok(!JSON.stringify(p).includes("Ledgerly"), "no employer names");
+  assert.ok(!JSON.stringify(p).includes("Shelfwise"), "no employer names");
   assert.ok(!JSON.stringify(p).includes("@"), "no email");
 });
 
@@ -159,4 +159,14 @@ test("domain skills: benefits text doesn't make a job 'Healthcare'", async () =>
   assert.ok(!findSkills("We offer competitive pay, generous time off, healthcare, and a retirement plan.").includes("Healthcare"));
   assert.ok(findSkills("We build software for healthcare providers.").includes("Healthcare"));
   assert.ok(findSkills("NLP models for clinical notes").includes("Healthcare"));
+});
+
+test("an A needs at least 3 of the job's skills, not just two generic ones", () => {
+  const profile = { skills: ["REST APIs", "CI/CD", "Python"], years: 8, families: ["backend"], manages: false };
+  const job = { title: "Lead Salesforce Developer", family: "backend", level: "staff", yearsMin: 8, skills: ["REST APIs", "CI/CD", "Apex", "SOQL"] };
+  const two = scoreJob(job, profile);
+  assert.ok(two.total >= 70, `score ${two.total} would be an A on points alone`);
+  assert.equal(two.grade, "B");
+  const three = scoreJob({ ...job, skills: ["REST APIs", "CI/CD", "Python", "SOQL"] }, profile);
+  assert.equal(three.grade, "A");
 });
