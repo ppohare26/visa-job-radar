@@ -32,17 +32,34 @@ test("README explains the project, the stages and the privacy promise", () => {
   for (let n = 1; n <= 6; n++) assert.match(md, new RegExp(`\\|\\s*${n}\\s*\\|`), `roadmap lists stage ${n}`);
 });
 
-test("placeholder page is valid, self-contained and loads nothing from other sites", () => {
+test("site page is valid, self-contained and loads nothing from other sites", () => {
   const html = read("site/index.html");
   assert.match(html, /^<!DOCTYPE html>/i);
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<meta name="viewport"/);
   assert.match(html, /<title>[^<]+<\/title>/);
-  assert.match(html, /Content-Security-Policy/);
-  assert.doesNotMatch(html, /<script[^>]+src=/i, "no external scripts");
-  assert.doesNotMatch(html, /<link[^>]+rel="stylesheet"[^>]+href="https?:/i, "no external stylesheets");
-  // Every opened main element is closed
-  assert.equal((html.match(/<main>/g) || []).length, (html.match(/<\/main>/g) || []).length);
+  const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1] || "";
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /script-src 'self'(;|$)/, "scripts only from this site, no inline or eval");
+  assert.doesNotMatch(csp, /unsafe-(inline|eval)|https?:|\*/, "CSP allows nothing from other sites");
+  for (const m of html.matchAll(/<(script|link|img|iframe)\b[^>]*\b(src|href)="([^"]+)"/gi)) {
+    assert.doesNotMatch(m[3], /^(https?:)?\/\//i, `${m[1]} ${m[3]} is local`);
+  }
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i, "no inline scripts");
+  assert.doesNotMatch(html, /\sstyle="/i, "no inline styles (the CSP blocks them)");
+  // The only outside link is the project's own GitHub page.
+  const outside = [...html.matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(outside)], ["https://github.com/ppohare26/visa-job-radar"]);
+  assert.equal((html.match(/<main\b/g) || []).length, (html.match(/<\/main>/g) || []).length);
+});
+
+test("site scripts load nothing from other sites", () => {
+  for (const f of ["app.js", "app-core.js", "match.js", "skills.js", "resume-file.js", "theme.js"]) {
+    const js = read(`site/${f}`);
+    assert.doesNotMatch(js, /(fetch|import)\(\s*["'`]https?:/, `${f} fetches only from this site`);
+    assert.doesNotMatch(js, /from\s+["']https?:/, `${f} imports only local modules`);
+    assert.doesNotMatch(js, /\beval\(|new Function\(/, `${f} doesn't eval`);
+  }
 });
 
 test("workflows exist: CI on every push and PR, Pages deploy from main", () => {

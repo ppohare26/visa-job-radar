@@ -5,30 +5,28 @@
     "yearsSource": "dates",
     "family": "backend",
     "skills": [
-      "Go",
-      "Java",
-      "Spring",
-      "Kafka",
-      "PostgreSQL",
+      "Python",
+      "Django",
+      "Flask",
+      "FastAPI",
+      "RabbitMQ",
+      "MySQL",
       "Redis",
-      "gRPC",
-      "REST APIs",
-      "Microservices",
-      "Event-driven",
+      "Elasticsearch",
       "Docker",
-      "Kubernetes",
-      "AWS",
-      "Terraform",
-      "Linux",
-      "Observability",
-      "Payments",
-      "Fraud/Risk",
-      "Fintech/Banking"
+      "Azure",
+      "Node.js",
+      "CI/CD",
+      "REST APIs",
+      "E-commerce"
     ],
     "notSkills": [
-      "JavaScript",
-      "React",
-      "C"
+      "Go",
+      "Kafka",
+      "Kubernetes",
+      "Payments",
+      "Fraud/Risk",
+      "Java"
     ]
   },
   "frontend": {

@@ -1,0 +1,287 @@
+// End-to-end tests of the website in a real headless browser:
+// upload → results → track → reload, filters, details, CSV, "Copy for an AI chat", phone size, dark mode,
+// accessibility (axe-core), and that the page loads nothing from other sites and breaks no CSP rule.
+// Job data comes from a fixture made relative to today, so the tests don't depend on the daily scan.
+//   npm run test:browser   (needs: npx playwright install chromium)
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { startServer } from "./server.mjs";
+import { docx } from "./zip.mjs";
+
+const RESUME = readFileSync(new URL("../fixtures/resumes/backend.txt", import.meta.url), "utf8");
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const J = (id, o) => ({
+  id: `gh:${id}`, source: "gh", title: "Backend Engineer", company: "Acme", url: `https://jobs.example/${id}`, location: "Austin, TX",
+  countries: ["USA"], remote: false, posted: day(1), family: "backend", level: "mid", yearsMin: null, skills: ["Python", "Django"],
+  salary: null, sponsorship: "unknown", evidence: "", described: true, ...o,
+});
+const JOBS = [
+  J("shopwave:1", { title: "Senior Backend Engineer (Python)", company: "Shopwave", level: "senior", yearsMin: 5, salary: "$150,000 - $190,000", sponsorship: "yes", evidence: "We offer visa sponsorship for this role.", skills: ["Python", "Django", "MySQL", "RabbitMQ", "Redis", "Docker"] }),
+  J("cartly:2", { title: "Backend Developer", company: "Cartly", posted: day(2), sponsorship: "likely", skills: ["Python", "Flask", "FastAPI", "Elasticsearch", "Docker"] }),
+  J("basketly:3", { title: "Software Engineer, Orders", company: "Basketly", posted: day(3), location: "New York, NY", skills: ["Python", "Django", "AWS", "Kafka"] }),
+  J("novisa:4", { title: "Backend Engineer", company: "NoVisa Co", sponsorship: "no", evidence: "We are unable to sponsor visas for this role.", skills: ["Python", "Django", "MySQL"] }),
+  J("londonly:5", { title: "Backend Engineer", company: "Londonly", location: "London, UK", countries: ["UK"], posted: day(2), sponsorship: "yes", evidence: "Visa sponsorship is available.", skills: ["Python", "Django", "MySQL"] }),
+  J("berlino:6", { title: "Python Developer", company: "Berlino", location: "Berlin, Germany", countries: ["Germany"], posted: day(4), skills: ["Python", "Django"] }),
+  J("pixel:7", { title: "Frontend Engineer", company: "Pixel", family: "frontend", sponsorship: "yes", skills: ["React", "TypeScript", "CSS"] }),
+  J("intern:8", { title: "Software Engineering Intern", company: "Interny", level: "intern", skills: ["Python", "Django"] }),
+  J("old:9", { title: "Backend Engineer", company: "Oldco", posted: day(20), skills: ["Python", "Django", "MySQL"] }),
+  J("remote:10", { title: "Backend Engineer, Search", company: "Findly", location: "Remote - US", remote: true, sponsorship: "likely", skills: ["Python", "Elasticsearch", "Docker", "Redis"] }),
+];
+const META = { generatedAt: new Date(Date.now() - 3 * 36e5).toISOString(), jobs: JOBS.length, companies: 10 };
+
+let browser, srv;
+before(async () => { srv = await startServer(); browser = await chromium.launch(); });
+after(async () => { await browser?.close(); srv?.server.close(); });
+
+/** A fresh visitor (empty storage unless `storage` is passed), with the job data served from the fixture. */
+async function visit({ jobs = JOBS, meta = META, viewport, colorScheme = "light", context } = {}) {
+  const ctx = context || await browser.newContext({ viewport: viewport || { width: 1280, height: 900 }, colorScheme });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: srv.origin });
+  const page = await ctx.newPage();
+  const seen = { requests: [], errors: [], csp: [] };
+  page.on("request", (r) => seen.requests.push(r.url()));
+  page.on("pageerror", (e) => seen.errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") seen.errors.push(m.text()); });
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => (window.__csp ||= []).push(`${e.violatedDirective} ${e.blockedURI}`)));
+  await page.route("**/site/data/jobs.json", (r) => (jobs ? r.fulfill({ json: jobs }) : r.fulfill({ status: 404, body: "not found" })));
+  await page.route("**/site/data/meta.json", (r) => (meta ? r.fulfill({ json: meta }) : r.fulfill({ status: 404, body: "" })));
+  await page.goto(`${srv.origin}/site/index.html`);
+  await page.waitForSelector("body[data-ready=true]");
+  return { ctx, page, seen };
+}
+
+async function clean(page, seen) {
+  seen.csp.push(...((await page.evaluate(() => window.__csp)) || []));
+  const outside = seen.requests.filter((u) => !u.startsWith(srv.origin) && !u.startsWith("data:") && !u.startsWith("blob:"));
+  assert.deepEqual(outside, [], "no requests to other sites");
+  assert.deepEqual(seen.csp, [], "no Content-Security-Policy violations");
+  assert.deepEqual(seen.errors.filter((e) => !/404|Failed to load resource/.test(e)), [], "no script errors");
+}
+
+const rowIds = (page) => page.$$eval("#jobs tbody tr.job", (trs) => trs.map((t) => t.dataset.id));
+
+async function upload(page, name, mimeType, buffer) {
+  await page.setInputFiles("#file", { name, mimeType, buffer });
+  await page.waitForFunction(() => /found \d+ skills/.test(document.querySelector("#file-status").textContent), null, { timeout: 30000 });
+}
+
+async function axe(page, label) {
+  await page.addScriptTag({ url: `${srv.origin}/node_modules/axe-core/axe.min.js` });
+  const r = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] } }));
+  const v = r.violations.map((x) => `${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  assert.deepEqual(v, [], `${label}: accessibility violations`);
+}
+
+test("first visit: header shows the list's size and age; asks for a resume", async () => {
+  const { ctx, page, seen } = await visit();
+  assert.match(await page.textContent("#updated"), /10 open jobs from 10 companies · updated 3 h ago/);
+  assert.match(await page.textContent("#empty"), /Add your resume/);
+  assert.equal((await rowIds(page)).length, 0);
+  assert.ok(await page.isDisabled("#csv"));
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("upload → results → track → reload → closed posting stays tracked", async () => {
+  const { ctx, page, seen } = await visit();
+  // A Word file, read in the browser.
+  await upload(page, "resume.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx(RESUME));
+  assert.match(await page.textContent("#file-status"), /resume\.docx: found 1\d skills and 8 years of experience/);
+  const chips = await page.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent));
+  for (const s of ["Python", "Django", "RabbitMQ", "MySQL"]) assert.ok(chips.includes(s), `profile has ${s}`);
+  assert.equal(await page.inputValue("#years"), "8");
+  assert.equal(await page.inputValue("#main-family"), "backend");
+
+  // Results: best fit first; defaults are USA, 7 days, hide "won't sponsor", hide interns, fit A–B.
+  let ids = await rowIds(page);
+  assert.equal(ids[0], "gh:shopwave:1");
+  assert.equal(await page.textContent("#jobs tbody tr.job:first-child .fit"), "A, 100 out of 100");
+  for (const gone of ["gh:novisa:4", "gh:londonly:5", "gh:berlino:6", "gh:intern:8", "gh:old:9"]) assert.ok(!ids.includes(gone), `${gone} filtered out`);
+  assert.match(await page.textContent("#summary"), /jobs? posted in the last 7 days in USA, best fit first/);
+
+  // Filters
+  await page.check("#countries input[value=UK]");
+  assert.ok((await rowIds(page)).includes("gh:londonly:5"), "UK added");
+  await page.selectOption("#visa", "any");
+  assert.ok((await rowIds(page)).includes("gh:novisa:4"), "won't-sponsor shown when asked");
+  await page.selectOption("#visa", "yes");
+  assert.deepEqual((await rowIds(page)).sort(), ["gh:londonly:5", "gh:shopwave:1"]);
+  await page.selectOption("#visa", "hide-no");
+  await page.selectOption("#age", "30");
+  assert.ok((await rowIds(page)).includes("gh:old:9"));
+  await page.check("#remote-only");
+  assert.deepEqual(await rowIds(page), ["gh:remote:10"]);
+  await page.uncheck("#remote-only");
+  await page.fill("#q", "basket");
+  await page.waitForFunction(() => document.querySelectorAll("#jobs tbody tr.job").length === 1);
+  assert.deepEqual(await rowIds(page), ["gh:basketly:3"]);
+  await page.fill("#q", "zzz-nothing");
+  await page.waitForSelector("#empty:not([hidden])");
+  assert.match(await page.textContent("#empty"), /different search/);
+  await page.fill("#q", "");
+  await page.waitForFunction(() => document.querySelectorAll("#jobs tbody tr.job").length > 1);
+
+  // Editing the profile changes the ranking straight away.
+  await page.click('#chips button[aria-label="Remove Python"]');
+  assert.ok(!(await page.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent))).includes("Python"));
+  await page.fill("#skill-input", "python");
+  await page.click("#add-skill");
+  assert.ok((await page.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent))).includes("Python"), "skill added back, canonical name");
+
+  // Details show the visa evidence and the score breakdown.
+  await page.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  const detail = await page.textContent("tr.detail");
+  assert.match(detail, /We offer visa sponsorship for this role\./);
+  assert.match(detail, /Skills 60\/60 · Kind of role 25\/25 · Experience 15\/15/);
+  assert.equal(await page.getAttribute('tr.job[data-id="gh:shopwave:1"] .toggle', "aria-expanded"), "true");
+
+  // Track two jobs.
+  await page.selectOption('tr.job[data-id="gh:shopwave:1"] select.app', "Applied");
+  await page.selectOption('tr.job[data-id="gh:cartly:2"] select.app', "Saved");
+  assert.equal(await page.textContent("#n-mine"), "2");
+
+  // Hide one, then unhide.
+  await page.click('tr.job[data-id="gh:basketly:3"] .hide-btn');
+  assert.ok(!(await rowIds(page)).includes("gh:basketly:3"));
+  assert.equal(await page.textContent("#unhide"), "Unhide (1)");
+  await page.click("#unhide");
+  assert.ok((await rowIds(page)).includes("gh:basketly:3"));
+
+  // Reload: profile, choices and tracking are remembered; the resume text is not stored.
+  await page.reload();
+  await page.waitForSelector("body[data-ready=true]");
+  assert.equal(await page.inputValue("#years"), "8");
+  assert.ok(await page.isChecked("#countries input[value=UK]"));
+  assert.equal(await page.inputValue("#age"), "30");
+  assert.equal(await page.inputValue('tr.job[data-id="gh:shopwave:1"] select.app'), "Applied");
+  const stored = await page.evaluate(() => localStorage.getItem("vjr.v1"));
+  assert.doesNotMatch(stored, /Taylor|Shelfwise|Trailhead|example\.com/, "no resume text saved");
+
+  await page.click("#tab-mine");
+  assert.deepEqual(await rowIds(page), ["gh:cartly:2", "gh:shopwave:1"], "most recently changed first");
+  await page.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  await page.fill("tr.detail textarea.app-note", "Referred by a friend");
+  await clean(page, seen);
+
+  // Next day: Shopwave's posting has closed. It stays in My applications.
+  const { page: p2, seen: s2 } = await visit({ jobs: JOBS.filter((j) => j.id !== "gh:shopwave:1"), context: ctx });
+  assert.ok(!(await rowIds(p2)).includes("gh:shopwave:1"), "gone from matches");
+  await p2.click("#tab-mine");
+  assert.deepEqual(await rowIds(p2), ["gh:cartly:2", "gh:shopwave:1"]);
+  assert.match(await p2.textContent('tr.job[data-id="gh:shopwave:1"]'), /No longer listed/);
+  await p2.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  assert.equal(await p2.inputValue("tr.detail textarea.app-note"), "Referred by a friend");
+  await p2.selectOption('tr.job[data-id="gh:cartly:2"] select.app', "");
+  assert.deepEqual(await rowIds(p2), ["gh:shopwave:1"], "untracking removes it");
+  await clean(p2, s2);
+  await ctx.close();
+});
+
+test("PDF upload, CSV download and Copy for an AI chat", async () => {
+  const { ctx, page, seen } = await visit();
+  const maker = await ctx.newPage();
+  await maker.setContent(`<pre style="font: 11pt Helvetica">${RESUME.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`);
+  const pdf = await maker.pdf({ format: "Letter" });
+  await maker.close();
+  await upload(page, "resume.pdf", "application/pdf", pdf);
+  assert.match(await page.textContent("#file-status"), /resume\.pdf: found 1\d skills and 8 years/);
+  await page.selectOption('tr.job[data-id="gh:shopwave:1"] select.app', "Interviewing");
+
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#csv")]);
+  assert.match(dl.suggestedFilename(), /^visa-job-radar-matches-\d{4}-\d\d-\d\d\.csv$/);
+  const csv = readFileSync(await dl.path(), "utf8");
+  const lines = csv.replace(/^\uFEFF/, "").trim().split("\r\n");
+  assert.match(lines[0], /^"Fit","Score","Title","Company"/);
+  assert.equal(lines.length - 1, (await rowIds(page)).length, "one line per job shown");
+  assert.match(lines[1], /^"A","100","Senior Backend Engineer \(Python\)","Shopwave".*"Interviewing"/);
+
+  await page.click("#prompt");
+  await page.waitForSelector("#toast:not([hidden])");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(copied, /^I'm looking for a tech job in USA and need visa sponsorship\./);
+  assert.match(copied, /8 years of experience/);
+  assert.match(copied, /^1\. Senior Backend Engineer \(Python\) at Shopwave/m);
+  assert.doesNotMatch(copied, /Taylor|Shelfwise/, "no resume text, only the profile");
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("errors: unreadable file, too-short paste, and a missing job list", async () => {
+  const { ctx, page, seen } = await visit({ jobs: null, meta: null });
+  assert.match(await page.textContent("#empty"), /isn't available right now/);
+  assert.match(await page.textContent("#updated"), /unavailable/);
+  await page.setInputFiles("#file", { name: "photo.png", mimeType: "image/png", buffer: Buffer.from([137, 80, 78, 71]) });
+  await page.waitForSelector("#file-status.error");
+  assert.match(await page.textContent("#file-status"), /PDF, Word \(\.docx\) or text file/);
+  await page.click(".paste summary");
+  await page.fill("#paste", "hello");
+  await page.click("#use-paste");
+  assert.match(await page.textContent("#file-status"), /too short/);
+  await page.fill("#paste", RESUME);
+  await page.click("#use-paste");
+  assert.match(await page.textContent("#file-status"), /Pasted text: found 1\d skills/);
+  seen.errors = seen.errors.filter((e) => !/jobs\.json|meta\.json/.test(e));
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("phone-sized screen: no sideways scrolling, jobs show as cards, tracking works", async () => {
+  const { ctx, page, seen } = await visit({ viewport: { width: 375, height: 740 } });
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(width <= 375, `page is ${width}px wide on a 375px screen`);
+  assert.equal(await page.$eval("#jobs tbody tr.job", (tr) => getComputedStyle(tr).display), "grid", "rows are cards");
+  assert.equal(await page.$eval("#jobs thead", (t) => t.getBoundingClientRect().height <= 1), true, "column headings hidden visually");
+  await page.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 375), "details fit too");
+  await page.selectOption('tr.job[data-id="gh:shopwave:1"] select.app', "Saved");
+  await page.click("#tab-mine");
+  assert.deepEqual(await rowIds(page), ["gh:shopwave:1"]);
+  const tap = await page.$eval('tr.job[data-id="gh:shopwave:1"] select.app', (s) => s.getBoundingClientRect().height);
+  assert.ok(tap >= 24, `status control is ${tap}px tall`);
+  await axe(page, "phone");
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("dark mode follows the device, the theme menu overrides it, and both pass accessibility checks", async () => {
+  const { ctx, page, seen } = await visit({ colorScheme: "dark" });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(), "rgb(11, 23, 38)", "dark by default on a dark device");
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  await page.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  await axe(page, "dark");
+  await page.selectOption("#theme", "light");
+  assert.equal(await bg(), "rgb(245, 248, 251)");
+  await page.reload();
+  await page.waitForSelector("body[data-ready=true]");
+  assert.equal(await bg(), "rgb(245, 248, 251)", "choice remembered");
+  await page.click('tr.job[data-id="gh:shopwave:1"] .toggle');
+  await page.selectOption('tr.job[data-id="gh:shopwave:1"] select.app', "Saved");
+  await axe(page, "light");
+  await page.click("#tab-mine");
+  await axe(page, "light, My applications");
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("keyboard: tabs move with arrow keys; Forget clears everything", async () => {
+  const { ctx, page, seen } = await visit();
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  await page.focus("#tab-matches");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.getAttribute("#tab-mine", "aria-selected"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "tab-mine");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.getAttribute("#tab-matches", "aria-selected"), "true");
+
+  page.once("dialog", (d) => d.accept());
+  await Promise.all([page.waitForEvent("load"), page.click("#forget")]);
+  await page.waitForSelector("body[data-ready=true]");
+  assert.equal(await page.evaluate(() => localStorage.getItem("vjr.v1")), null);
+  assert.match(await page.textContent("#empty"), /Add your resume/);
+  await clean(page, seen);
+  await ctx.close();
+});

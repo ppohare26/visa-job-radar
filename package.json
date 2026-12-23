@@ -15,6 +15,7 @@
     "serve": "npx --yes http-server site -p 8080 -c-1"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright": "1.66.1"
   }
 }

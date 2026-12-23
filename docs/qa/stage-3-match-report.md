@@ -4,30 +4,30 @@ Scan of 2026-12-23: 1286 jobs. Top 10 per sample resume.
 
 ## backend resume
 
-Profile: 8 years (dates), backend; 19 skills. Grades: A 118 · B 295 · C 358
+Profile: 8 years (dates), backend; 14 skills. Grades: A 6 · B 162 · C 440
 
 | # | Fit | Score (S+R+E) | Title | Company | Kind | Level | Yrs | Skills you have |
 |---|---|---|---|---|---|---|---|---|
-| 1 | A | 100 (60+25+15) | Senior Software Engineer, Matchmaking | Roblox | backend | senior | 5 | Go, Java, gRPC, REST APIs, Microservices, Redis, AWS, Kubernetes, Docker, Linux, Observability |
-| 2 | A | 100 (60+25+15) | Software Engineer II, Streaming Foundations | Okta | backend | mid | 3 | Go, Java, Microservices, Event-driven, Kafka, PostgreSQL, AWS, Kubernetes, Docker, Terraform, Observability |
-| 3 | A | 100 (60+25+15) | Software Engineer (L2) | Twilio | backend | mid | 4 | Java, Kafka, PostgreSQL, AWS, Kubernetes, Docker, Observability, Payments, Fraud/Risk, Fintech/Banking |
-| 4 | A | 100 (60+25+15) | Senior Software Engineer - Compute | Roblox | backend | senior | 4 | Go, Java, gRPC, Microservices, PostgreSQL, AWS, Kubernetes, Docker, Linux, Observability |
-| 5 | A | 95 (60+25+10) | Senior Backend Engineer (Golang) - Business Account | SumUp | backend | senior | – | Go, Java, Microservices, Event-driven, Kafka, PostgreSQL, AWS, Kubernetes, Docker, Observability, Payments, Fintech/Banking |
-| 6 | A | 95 (60+25+10) | Senior Software Engineer | Cloudflare | backend | senior | – | Go, REST APIs, Event-driven, Redis, PostgreSQL, AWS, Kubernetes, Docker, Terraform, Observability |
-| 7 | A | 95 (60+25+10) | Senior Software Engineer, Spend | Airwallex | backend | senior | – | Go, Java, Spring, REST APIs, AWS, Kubernetes, Docker, Observability, Payments, Fraud/Risk |
-| 8 | A | 95 (60+25+10) | Staff Software Engineer - Incident Management Pillar | PagerDuty | backend | staff | – | Go, Java, REST APIs, Microservices, Event-driven, Kafka, AWS, Kubernetes, Docker, Observability |
-| 9 | A | 95 (60+25+10) | Staff Backend Engineer (Go), Application Lifecycle | GitLab | backend | staff | – | Go, Kubernetes, Terraform, Linux |
-| 10 | A | 90 (50+25+15) | Senior Software Engineer | Snyk | backend | senior | 7 | Microservices, Kafka, PostgreSQL, AWS, Terraform |
+| 1 | A | 76 (36+25+15) | Experienced Software Engineer - Search & Reco | Back Market | backend | mid | 2 | Python, FastAPI, RabbitMQ, Redis, Docker, E-commerce |
+| 2 | A | 76 (36+25+15) | Experienced Software Engineer - Seller Experience | Back Market | backend | mid | 3 | Python, FastAPI, RabbitMQ, Redis, Docker, E-commerce |
+| 3 | A | 76 (36+25+15) | Senior Business Engineer - Ads | Reddit | backend | senior | 5 | Python, Node.js, REST APIs |
+| 4 | A | 70 (30+25+15) | Senior Software Engineer, Matchmaking | Roblox | backend | senior | 5 | REST APIs, Redis, Azure, Docker, CI/CD |
+| 5 | A | 70 (30+25+15) | Software Engineer (L2) | Twilio | backend | mid | 4 | Python, Elasticsearch, Azure, Docker, CI/CD |
+| 6 | A | 70 (30+25+15) | Senior Enterprise Applications Engineer | Mixpanel | backend | senior | 7 | Python, REST APIs, Azure, CI/CD |
+| 7 | B | 70 (30+25+15) | Lead Salesforce Developer, CX Systems | Asana | backend | staff | 8 | REST APIs, CI/CD |
+| 8 | B | 70 (30+25+15) | Senior Automation Engineer – Access Controls | Lucid Motors | backend | senior | 7 | Python, CI/CD |
+| 9 | B | 66 (26+25+15) | Senior Software Engineer, Backend (PBA - Core) | Affirm | backend | senior | 4 | Python, MySQL, E-commerce |
+| 10 | B | 66 (26+25+15) | Senior Software Engineer, Backend (PBA - Core) | Affirm | backend | senior | 4 | Python, MySQL, E-commerce |
 
 ## frontend resume
 
-Profile: 5 years (stated), frontend; 11 skills. Grades: A 2 · B 20 · C 55
+Profile: 5 years (stated), frontend; 11 skills. Grades: A 1 · B 21 · C 55
 
 | # | Fit | Score (S+R+E) | Title | Company | Kind | Level | Yrs | Skills you have |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A | 82 (42+25+15) | Senior Software Engineer - Frontend | BILL | frontend | senior | 5 | JavaScript, TypeScript, React, Next.js, GraphQL, REST APIs, Test automation |
 | 2 | B | 79 (48+25+6) | Design Engineer, Notion.com | Notion | frontend | mid | 8 | JavaScript, TypeScript, React, HTML/CSS |
-| 3 | A | 70 (30+25+15) | Senior Frontend Software Engineer - Marketplace | Roblox | frontend | senior | 3 | React, E-commerce |
+| 3 | B | 70 (30+25+15) | Senior Frontend Software Engineer - Marketplace | Roblox | frontend | senior | 3 | React, E-commerce |
 | 4 | B | 66 (26+25+15) | Senior Software Engineer, Front-End | FanDuel | frontend | senior | 5 | JavaScript, TypeScript, React |
 | 5 | B | 65 (30+25+10) | Frontend Software Engineer, Dots | OpenAI | frontend | mid | – | TypeScript, React |
 | 6 | B | 63 (48+15+0) | Staff Software Engineer, Full-Stack (Security Products) | CoreWeave | fullstack | staff | 10 | JavaScript, TypeScript, Node.js, React, Vue, HTML/CSS, GraphQL, REST APIs |
@@ -38,7 +38,7 @@ Profile: 5 years (stated), frontend; 11 skills. Grades: A 2 · B 20 · C 55
 
 ## data resume
 
-Profile: 8 years (dates), data; 14 skills. Grades: A 31 · B 63 · C 119
+Profile: 8 years (dates), data; 14 skills. Grades: A 29 · B 65 · C 119
 
 | # | Fit | Score (S+R+E) | Title | Company | Kind | Level | Yrs | Skills you have |
 |---|---|---|---|---|---|---|---|---|
@@ -55,7 +55,7 @@ Profile: 8 years (dates), data; 14 skills. Grades: A 31 · B 63 · C 119
 
 ## ml resume
 
-Profile: 7 years (dates), ml; 17 skills. Grades: A 56 · B 155 · C 190
+Profile: 7 years (dates), ml; 17 skills. Grades: A 53 · B 158 · C 190
 
 | # | Fit | Score (S+R+E) | Title | Company | Kind | Level | Yrs | Skills you have |
 |---|---|---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ Profile: 7 years (dates), ml; 17 skills. Grades: A 56 · B 155 · C 190
 
 ## devops resume
 
-Profile: 3 years (stated), devops; 11 skills. Grades: A 18 · B 108 · C 150
+Profile: 3 years (stated), devops; 11 skills. Grades: A 17 · B 109 · C 150
 
 | # | Fit | Score (S+R+E) | Title | Company | Kind | Level | Yrs | Skills you have |
 |---|---|---|---|---|---|---|---|---|

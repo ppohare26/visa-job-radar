@@ -1,25 +1,25 @@
-Jordan Avery
-Senior Backend Engineer · jordan.avery@example.com · Austin, TX
+Taylor Brooks
+Backend Developer · taylor.brooks@example.com · Denver, CO
 
 Summary
-Backend engineer who builds high-throughput payment services in Go. Comfortable owning systems end to end, from API design to on-call.
+Backend developer who builds reliable order and inventory systems for online stores.
 
 Experience
 
-Senior Backend Engineer, Ledgerly (payments platform)
-Jan 2020 – Present
-- Built a Go microservices platform handling 40k payments per second, with gRPC between services and REST APIs for partners.
-- Designed event-driven settlement on Kafka; cut reconciliation time from 6 hours to 20 minutes.
-- Ran PostgreSQL and Redis at scale; led the move to Kubernetes on AWS.
-- Worked with the fraud team on real-time risk scoring for card payments.
+Senior Backend Developer, Shelfwise (e-commerce marketplace)
+Apr 2021 – Present
+- Built Python and Django services for orders, inventory and checkout; REST APIs used by 3,000 merchants.
+- Moved background jobs to RabbitMQ and Celery; cut order processing time by 70%.
+- Ran MySQL and Elasticsearch for product search; added caching with Redis.
+- Containerised everything with Docker and deployed to Azure.
 
-Software Engineer, Northwind Bank
-Jun 2018 – Dec 2019
-- Wrote Java and Spring services for the core banking ledger.
-- Added distributed tracing and observability dashboards; on-call for payment APIs.
+Software Developer, Trailhead Travel
+Sep 2018 – Mar 2021
+- Wrote Flask and FastAPI services for bookings; Node.js scripts for data imports.
+- On-call for the booking API; introduced automated tests and CI/CD.
 
 Education
-B.S. Computer Science, State University, 2014 – 2018
+B.S. Information Systems, Coastal University, 2014 – 2018
 
 Skills
-Go, Java, Kafka, PostgreSQL, Redis, gRPC, Docker, Kubernetes, AWS, Terraform, Linux
+Python, Django, Flask, FastAPI, RabbitMQ, MySQL, Redis, Elasticsearch, Docker, Azure, Node.js, CI/CD

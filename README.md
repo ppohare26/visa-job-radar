@@ -4,9 +4,9 @@
 
 A free website that shows freshly posted tech jobs in the USA, Canada, the UK and Europe. Jobs are ranked by how well they fit **your** resume, and each one shows what the posting says about visa sponsorship.
 
-**Site:** https://ppohare26.github.io/visa-job-radar/ (a placeholder until Stage 4)
+**Site:** https://ppohare26.github.io/visa-job-radar/ (job data is published from Stage 5)
 
-> **Status: in development.** Stage 3 of 6. See the [roadmap](#roadmap).
+> **Status: in development.** Stage 4 of 6. See the [roadmap](#roadmap).
 
 ## How it will work
 
@@ -23,8 +23,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 |---|---|---|
 | 1 | Repo, CI and placeholder site | Done |
 | 2 | Job scanner (Greenhouse, Lever, Ashby) | Done |
-| 3 | Resume reading and job matching | In review |
-| 4 | Website: upload, results, tracker | Planned |
+| 3 | Resume reading and job matching | Done |
+| 4 | Website: upload, results, tracker | In review |
 | 5 | Daily automatic scan and deploy | Planned |
 | 6 | Privacy, security and v1.0 launch | Planned |
 
@@ -66,13 +66,25 @@ Find the company's careers page and edit [`scanner/companies.json`](scanner/comp
   - Skills: up to 60, for the share of the job's skills you have (counting up to 10 of them). Halved if you have none of the skills named in the job title.
   - Kind of role: 25 for your main kind, 20 for another of yours, and partial credit for related kinds.
   - Experience: up to 15, for the years asked for and the level in the title. Manager roles need a management background.
-- **Grades:** **A** is 70 or more with a good experience fit, **B** is 50 or more, and **C** is 35 or more.
+- **Grades:** **A** is 70 or more with a good experience fit and at least 3 of the job's skills, **B** is 50 or more, and **C** is 35 or more.
 
 `site/resume-file.js` reads PDF, Word (.docx) and text files in the browser. The PDF and Word readers (pdf.js and mammoth) are saved in [`site/vendor/`](site/vendor/README.md), so nothing is loaded from other sites.
 
 ```sh
 node scripts/match-report.mjs site/data 10   # top 10 jobs for each sample resume, for review
 ```
+
+## The website
+
+[`site/index.html`](site/index.html), [`site/app.js`](site/app.js) (the page) and [`site/app-core.js`](site/app-core.js) (filters, tracker, CSV and the AI-chat text, tested in Node).
+
+- **Resume:** choose or drop a PDF, Word or text file, or paste the text. The profile it finds (skills, years, kinds of role) can be edited and is used straight away.
+- **Choices:** countries, a visa filter (hide *No* by default), how recent, minimum fit, remote only, hide internships and manager roles, and a search box.
+- **Results:** best fit first. **Details** on each job shows the score breakdown, the skills you have and don't, and the sentence that decided the visa label.
+- **My applications:** set a status (Saved, Applied, Interviewing, Offer, Rejected, Not interested) and a note. Tracked jobs stay even after the posting closes.
+- **Download CSV** and **Copy for an AI chat** (your profile and the jobs shown, ready to paste into any AI chat; the resume text isn't included).
+- Works on phones, follows the device's dark mode (or pick a theme), and passes automated accessibility checks (axe-core).
+- **Privacy:** the page loads nothing from other sites (its Content-Security-Policy only allows this site). The resume text is never stored; the profile, choices and applications are saved in your browser's localStorage only, and *Forget everything on this device* clears them.
 
 ## Develop
 
@@ -82,7 +94,7 @@ You need Node 20 or later. The site and the scanner have no dependencies. The br
 npm run check          # syntax-check every JavaScript file
 npm test               # unit tests
 npm ci && npx playwright install chromium
-npm run test:browser   # read the sample resumes as PDF, Word and text in headless Chromium
+npm run test:browser   # resumes as PDF/Word/text, and the whole site end to end, in headless Chromium
 npm run serve          # preview the site at http://localhost:8080
 ```
 
