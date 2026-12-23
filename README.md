@@ -4,9 +4,9 @@
 
 A free website that shows freshly posted tech jobs in the USA, Canada, the UK and Europe. Jobs are ranked by how well they fit **your** resume, and each one shows what the posting says about visa sponsorship.
 
-**Site:** https://ppohare26.github.io/visa-job-radar/ (job data is published from Stage 5)
+**Site:** https://ppohare26.github.io/visa-job-radar/ (updated every day at 11:15 UTC)
 
-> **Status: in development.** Stage 4 of 6. See the [roadmap](#roadmap).
+> **Status: in development.** Stage 5 of 6. See the [roadmap](#roadmap).
 
 ## How it will work
 
@@ -24,8 +24,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 1 | Repo, CI and placeholder site | Done |
 | 2 | Job scanner (Greenhouse, Lever, Ashby) | Done |
 | 3 | Resume reading and job matching | Done |
-| 4 | Website: upload, results, tracker | In review |
-| 5 | Daily automatic scan and deploy | Planned |
+| 4 | Website: upload, results, tracker | Done |
+| 5 | Daily automatic scan and deploy | In review |
 | 6 | Privacy, security and v1.0 launch | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
@@ -73,6 +73,19 @@ Find the company's careers page and edit [`scanner/companies.json`](scanner/comp
 ```sh
 node scripts/match-report.mjs site/data 10   # top 10 jobs for each sample resume, for review
 ```
+
+## Daily run
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs **every day at 11:15 UTC**, on every push to `main`, and on demand. It needs no secrets.
+
+1. Download the job data that's live now, for comparison.
+2. Scan the company job boards.
+3. **Health gate** ([`scripts/choose-data.mjs`](scripts/choose-data.mjs)): today's scan is published only if it has at least 1,000 jobs, no more than 5% of boards failed, it took under 30 minutes, every job is well formed, and it has at least half as many jobs as the data live now.
+4. Deploy the site with that data to GitHub Pages.
+
+If a **scheduled** scan fails the gate, nothing is deployed, so yesterday's site stays up, and GitHub emails the repo owner that the run failed. On a **push**, a failed scan doesn't block the code: the site is deployed with the data that's live now, and the page shows how old it is. On pull requests that change the scanner, the scan and gate run without deploying.
+
+GitHub pauses scheduled workflows in public repos after 60 days without activity. [`keepalive.yml`](.github/workflows/keepalive.yml) re-enables the daily run through the API on the 1st of each month, without making commits. If it's ever paused anyway, GitHub emails a warning and it can be re-enabled with one click on the Actions tab.
 
 ## The website
 

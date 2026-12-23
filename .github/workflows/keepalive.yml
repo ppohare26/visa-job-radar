@@ -1,0 +1,27 @@
+name: Keep the daily scan enabled
+
+# GitHub turns off scheduled workflows in a public repo after 60 days without activity (decision E).
+# Once a month this re-enables the daily scan (and itself) through the API: no commits are made.
+# If it's ever missed, GitHub emails a warning first and the workflow can be re-enabled with one click
+# on the Actions tab.
+on:
+  schedule:
+    - cron: "0 12 1 * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-enable scheduled workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in pages.yml keepalive.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable"
+            echo "$wf: $(gh api "repos/${{ github.repository }}/actions/workflows/$wf" --jq .state)"
+          done
