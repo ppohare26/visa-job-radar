@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   STORE_KEY, DEFAULT_PREFS, loadState, saveState, cleanApps, daysAgo, postedLabel, countryCounts,
-  filterRanked, emptyHint, tidyLocation, setStatus, trackedRows, toCSV, aiPrompt, snapshot,
+  filterRanked, emptyHint, tidyLocation, setStatus, trackedRows, toCSV, aiPrompt, snapshot, recordsText, listsUsed,
 } from "../site/app-core.js";
 import { rankJobs } from "../site/match.js";
 
@@ -154,6 +154,26 @@ test("AI prompt: profile, choices and top jobs; no resume text", () => {
   assert.match(text, /^1\. Backend Engineer at Acme/m);
   assert.match(text, /Visa: Sponsors \("Visa sponsorship available\."\)/);
   assert.doesNotMatch(text, /^2\./m, "respects the limit");
+});
+
+test("official sponsor records: in the CSV, the AI text and tracked copies; lists named with their dates", () => {
+  const records = [{ country: "USA", text: "61 H-1B approvals in FY2023 (USCIS)" }, { country: "Canada", text: "Positive LMIA in 2026 Q2 (ESDC)" }];
+  const j = job({ sponsorship: "likely", records, countries: ["USA", "Canada"] });
+  assert.equal(recordsText(j), "USA: 61 H-1B approvals in FY2023 (USCIS); Canada: Positive LMIA in 2026 Q2 (ESDC)");
+  assert.equal(recordsText(job()), "");
+  assert.equal(recordsText({ records: "not a list" }), "", "odd data is ignored");
+  const csv = toCSV(rankJobs([j], profile), {});
+  assert.match(csv.split("\r\n")[0], /"Visa evidence","Official sponsor records","Salary"/);
+  assert.match(csv.split("\r\n")[1], /"Likely","","USA: 61 H-1B approvals in FY2023 \(USCIS\); Canada: Positive LMIA in 2026 Q2 \(ESDC\)"/);
+  assert.match(aiPrompt(profile, DEFAULT_PREFS, rankJobs([j], profile)), /Visa: Likely\. Official records: USA: 61 H-1B/);
+  assert.deepEqual(snapshot(j).records, records, "a tracked job keeps its records after it closes");
+  assert.deepEqual(listsUsed({ sponsorLists: {
+    Netherlands: { status: "ok", period: "1 Dec 2026" }, UK: { status: "ok", period: "24 Dec 2026" },
+    USA: { status: "ok", period: "FY2023" }, Canada: { status: "stale", period: "2025 Q1" },
+  } }).map((l) => l.text), [
+    "UK register of licensed sponsors (24 Dec 2026)", "USCIS H-1B employer data (FY2023)", "Netherlands IND recognised sponsors (1 Dec 2026)",
+  ], "stale lists aren't named; fixed order");
+  assert.deepEqual(listsUsed(null), []);
 });
 
 test("locations: repeated places are shown once", () => {

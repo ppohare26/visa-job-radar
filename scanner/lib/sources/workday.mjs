@@ -92,7 +92,7 @@ export async function workday(board, ctx) {
     const job = makeJob({
       source: "wd", board: board.tenant, company: board.name, id: path.split("_").pop() || path, title: p.title,
       url: `https://${board.host}/en-US/${board.site}${path}`, location,
-      postedMs: ctx.nowMs - days * 864e5, text, knownSponsors: ctx.knownSponsors,
+      postedMs: ctx.nowMs - days * 864e5, text, recordsFor: ctx.recordsFor,
     });
     if (job) jobs.push(job);
   }

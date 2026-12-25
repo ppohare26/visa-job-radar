@@ -3,7 +3,8 @@
 //
 //   node scanner/scan.mjs [outDir]          (default: site/data)
 //
-// Environment: MAX_AGE_DAYS (30), SCAN_BUDGET_MIN (25), ONLY (comma-separated board names, for debugging)
+// Environment: MAX_AGE_DAYS (30), SCAN_BUDGET_MIN (25), ONLY (comma-separated board names, for debugging),
+// SPONSORS_DIR (.sponsors: the official sponsor lists saved by scanner/sponsors.mjs)
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,7 +14,7 @@ import { lever } from "./lib/sources/lever.mjs";
 import { ashby } from "./lib/sources/ashby.mjs";
 import { workday } from "./lib/sources/workday.mjs";
 import { makePacer } from "./lib/pacer.mjs";
-import { nameKey } from "./lib/classify.mjs";
+import { loadLists, makeLookup } from "./lib/sponsors/records.mjs";
 
 const SOURCES = { greenhouse, lever, ashby, workday };
 // How many boards of each kind run at once. Workday boards run one after another
@@ -56,6 +57,8 @@ export async function runScan({
   budgetMs = 25 * 60e3,
   only = null,
   log = () => {},
+  sponsorLists = { lists: {}, status: {} },
+  sponsorNames = {},
 } = {}) {
   const t0 = Date.now();
   const deadline = t0 + budgetMs;
@@ -67,7 +70,7 @@ export async function runScan({
     sleep,
     nowMs,
     cutoffMs: nowMs - maxAgeDays * 864e5,
-    knownSponsors: new Set((config.knownSponsors || []).map(nameKey)),
+    recordsFor: makeLookup(sponsorLists.lists, sponsorNames),
     prettyName,
     workday: wd,
     workdayPacer,
@@ -126,6 +129,8 @@ export async function runScan({
     requests: client.requests,
     workday: { requests: workdayPacer.stats.requests, refusals: workdayPacer.stats.refusals, maxGapMs: workdayPacer.stats.maxGapMs },
     bySponsorship: count(jobs, (j) => j.sponsorship),
+    sponsorLists: sponsorLists.status,
+    withRecords: count(jobs, (j) => (j.records || []).map((r) => r.country)),
     byCountry: count(jobs, (j) => j.countries),
     bySource: count(jobs, (j) => j.source),
     failures: failed.map((r) => `${r.kind}:${r.name}: ${r.error}`),
@@ -139,8 +144,13 @@ export async function runScan({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const outDir = process.argv[2] || fileURLToPath(new URL("../site/data/", import.meta.url));
   const config = JSON.parse(await readFile(new URL("./companies.json", import.meta.url), "utf8"));
+  const sponsorNames = JSON.parse(await readFile(new URL("./sponsor-names.json", import.meta.url), "utf8"));
+  const sponsorLists = loadLists(process.env.SPONSORS_DIR || ".sponsors");
+  for (const [c, s] of Object.entries(sponsorLists.status)) console.error(`sponsor list ${c}: ${s.status}${s.period ? ` (${s.period}, ${s.entries} names)` : ""}`);
   const { jobs, meta } = await runScan({
     config,
+    sponsorLists,
+    sponsorNames,
     maxAgeDays: Number(process.env.MAX_AGE_DAYS || 30),
     budgetMs: Number(process.env.SCAN_BUDGET_MIN || 25) * 60e3,
     only: process.env.ONLY ? process.env.ONLY.split(",").map((s) => s.trim()) : null,

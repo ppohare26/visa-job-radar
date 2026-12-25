@@ -26,6 +26,23 @@ test("health: a good scan passes; each rule can fail it", () => {
   assert.match(failing(healthChecks(http, null, LIMITS))[0], /https link/);
 });
 
+test("health: sponsor-list facts must be well formed and come from a list in date", () => {
+  const withRecord = (record, status = "ok") => {
+    const d = data(10, { sponsorLists: { USA: { status }, UK: { status: "ok" } } });
+    d.jobs[0].records = [record];
+    return d;
+  };
+  const rule = /sponsor-list fact/;
+  assert.ok(passes(healthChecks(withRecord({ country: "USA", text: "61 H-1B approvals in FY2023 (USCIS)" }), null, LIMITS)));
+  assert.match(failing(healthChecks(withRecord({ country: "USA", text: "61 approvals" }, "stale"), null, LIMITS))[0], rule, "a stale list's fact");
+  assert.match(failing(healthChecks(withRecord({ country: "UK", text: "Licensed UK sponsor" }), null, LIMITS))[0], rule, "a country the job isn't in");
+  assert.match(failing(healthChecks(withRecord({ country: "USA", text: "x".repeat(121) }), null, LIMITS))[0], rule, "too long");
+  assert.match(failing(healthChecks(withRecord({ country: "USA", text: "" }), null, LIMITS))[0], rule, "empty");
+  const none = data(10); none.jobs[0].records = [];
+  assert.match(failing(healthChecks(none, null, LIMITS))[0], rule, "an empty list is left out, not written as []");
+  assert.ok(passes(healthChecks(data(10), null, LIMITS)), "jobs without facts (and older data) pass");
+});
+
 test("health: a scan with less than half of the jobs live now is refused", () => {
   assert.ok(passes(healthChecks(data(10), data(20), LIMITS)), "exactly half is fine");
   assert.match(failing(healthChecks(data(9), data(20), LIMITS))[0], /50% of the 20 jobs now live/);
@@ -108,6 +125,22 @@ test("workflow: daily at 11:15 UTC, health gate before upload, deploy only after
   assert.match(wf, /^permissions:\s*\n\s*contents: read\s*$/m, "workflow token is read-only by default");
   assert.match(wf, /timeout-minutes: 40/);
   assert.doesNotMatch(wf, /secrets\./, "needs no secrets");
+});
+
+test("workflow: sponsor lists come from the cache, are refreshed without failing the run, and reach the scanner", () => {
+  const wf = read(".github/workflows/pages.yml");
+  const at = (s) => { const i = wf.indexOf(s); assert.ok(i >= 0, `missing: ${s}`); return i; };
+  const restore = at("uses: actions/cache/restore@v6"), refresh = at("run: node scanner/sponsors.mjs .sponsors");
+  const save = at("uses: actions/cache/save@v6"), scan = at("run: node scanner/scan.mjs fresh");
+  assert.ok(restore < refresh && refresh < save && save < scan, "restore → refresh → save → scan");
+  const refreshStep = wf.slice(wf.lastIndexOf("- name:", refresh), refresh);
+  assert.match(refreshStep, /continue-on-error: true/, "a government site being down never fails the run");
+  assert.match(refreshStep, /timeout-minutes: 10/);
+  assert.match(wf.slice(wf.lastIndexOf("- name:", save), save), /if: always\(\) && github.event_name != 'pull_request'/);
+  assert.match(wf.slice(wf.lastIndexOf("- name:", scan), scan), /SPONSORS_DIR: \.sponsors/);
+  assert.match(wf, /restore-keys: sponsor-lists-/);
+  assert.match(read(".gitignore"), /^\.sponsors\/$/m, "the lists are never committed");
+  assert.doesNotMatch(wf, /path: \.sponsors[\s\S]*upload-pages-artifact[\s\S]*path: \.sponsors/, "the lists are not published");
 });
 
 test("keep-alive: monthly, re-enables via the API, no commits, minimal permissions", () => {

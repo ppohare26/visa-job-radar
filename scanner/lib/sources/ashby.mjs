@@ -14,7 +14,7 @@ export async function ashby(slug, ctx) {
     const job = makeJob({
       source: "ab", board: slug, company, id: j.id, title: j.title, url: j.jobUrl,
       location: locs.filter(Boolean).join("; "), postedMs: ts,
-      text: j.descriptionPlain || plainText(j.descriptionHtml), knownSponsors: ctx.knownSponsors,
+      text: j.descriptionPlain || plainText(j.descriptionHtml), recordsFor: ctx.recordsFor,
     });
     if (!job) continue;
     if (!job.salary && j.compensation?.compensationTierSummary) job.salary = j.compensation.compensationTierSummary;

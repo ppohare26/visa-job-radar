@@ -14,7 +14,7 @@ export async function lever(slug, ctx) {
     const job = makeJob({
       source: "lv", board: slug, company, id: j.id, title: j.text, url: j.hostedUrl,
       location: [c.location, ...(c.allLocations || [])].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("; "),
-      postedMs: j.createdAt, text, knownSponsors: ctx.knownSponsors,
+      postedMs: j.createdAt, text, recordsFor: ctx.recordsFor,
     });
     if (job) jobs.push(job);
   }

@@ -24,6 +24,7 @@ An array of jobs, newest first. Each job:
 | `salary` | string \| null | Pay range, if the posting states one |
 | `sponsorship` | `yes` \| `no` \| `likely` \| `unknown` | What the posting says about visa sponsorship (below) |
 | `evidence` | string | The sentence that decided `yes` or `no`; empty otherwise |
+| `records` | `[{ country, text }]`, optional | Facts from the official sponsor list of each country the job is in, with their date, e.g. `{ "country": "USA", "text": "61 H-1B approvals in FY2023 (USCIS)" }`. Left out when there are none |
 | `described` | boolean | `false` when only the listing was read, not the full description (some older Workday jobs) |
 
 ### Sponsorship labels
@@ -32,11 +33,11 @@ An array of jobs, newest first. Each job:
 |---|---|
 | `no` | The posting says it won't sponsor, requires work authorization "without sponsorship", requires US citizenship, or requires a security clearance. Wins over `yes` if a posting says both |
 | `yes` | The posting offers visa sponsorship or visa/immigration support |
-| `likely` | The posting says neither, the job is in the USA, and the company is on the `knownSponsors` list in `scanner/companies.json` |
+| `likely` | The posting says neither, and the company is on the official sponsor list of a country the job is in (see `records` and [the lists](../README.md#official-sponsor-lists)). It's about the company, not a promise for this job |
 | `unknown` | The posting says neither. Ask the recruiter |
 
 ## `meta.json`
 
-The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource`, and lists of `failures`, `partial` boards and the `slowest` boards.
+The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource` / `withRecords` (jobs with an official record, by country), `sponsorLists` (each list's `status`: `ok`, `stale`, `missing` or `unreadable`, with its `period` and number of names), and lists of `failures`, `partial` boards and the `slowest` boards.
 
-The health rules ([`scripts/lib/health.mjs`](../scripts/lib/health.mjs)) refuse a scan with fewer than 1,000 jobs, more than 5% failed boards, a run over 30 minutes, malformed jobs, or fewer than half the jobs currently published. `scripts/health.mjs` runs them by hand; `scripts/choose-data.mjs` runs them before every deploy.
+The health rules ([`scripts/lib/health.mjs`](../scripts/lib/health.mjs)) refuse a scan with fewer than 1,000 jobs, more than 5% failed boards, a run over 30 minutes, malformed jobs (including a sponsor-list fact that is too long, for a country the job isn't in, or from a list that isn't `ok`), or fewer than half the jobs currently published. `scripts/health.mjs` runs them by hand; `scripts/choose-data.mjs` runs them before every deploy.
