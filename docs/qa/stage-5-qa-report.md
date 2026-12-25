@@ -53,6 +53,8 @@ A local dry run of the data steps passed. The live site has no data yet (404), s
 | Run | Date (UTC) | Result | Jobs | Notes |
 |---|---|---|---|---|
 | Deploy on merge (push) | 2026-12-23 02:33 | ✅ [run](https://github.com/ppohare26/visa-job-radar/actions/runs/51229197716): scan 12 s, deploy 8 s | 1,286 (123 companies, 0/164 boards failed) | Live site checked in Chromium (desktop and phone): PDF upload → 27 matches, tracking kept after reload, no outside requests, no CSP errors |
-| Scheduled 1 | | | | |
-| Scheduled 2 | | | | |
-| Scheduled 3 | | | | |
+| Scheduled 1 | 2026-12-23 17:52 | ✅ [run](https://github.com/ppohare26/visa-job-radar/actions/runs/51399600275): scan + gate 19 s, deploy 11 s | 1,266 (122 companies, 0/164 boards failed) | Started 6 h 37 min after the 11:15 cron (GitHub queue delay); gate passed |
+| Scheduled 2 | 2026-12-24 17:41 | ✅ [run](https://github.com/ppohare26/visa-job-radar/actions/runs/51636621739): scan + gate 19 s, deploy 10 s | 1,236 (122 companies, 0/164 boards failed) | Started 6 h 26 min late; gate passed |
+| Scheduled 3 | 2026-12-25 17:41 | ✅ [run](https://github.com/ppohare26/visa-job-radar/actions/runs/51823497067): scan + gate 15 s, deploy 11 s | 1,193 (120 companies, 0/164 boards failed) | Started 6 h 26 min late; gate passed (1,193 is 96% of the 1,236 live before) |
+
+**Result: three scheduled runs in a row passed, so Stage 5's "done when" is met.** Each run started about 6½ hours after 11:15 UTC; GitHub delays free scheduled runs when its runners are busy, and the site shows when its data was last updated.
