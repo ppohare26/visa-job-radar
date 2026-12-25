@@ -12,7 +12,11 @@ const config = {
   lever: ["lev"],
   ashby: ["ash"],
   workday: [{ name: "Wd Co", host: "wd.wd1.myworkdayjobs.com", tenant: "wd", site: "Ext" }],
-  knownSponsors: ["Acme"],
+};
+// Acme is on the US list; the UK list is too old to use.
+const sponsorLists = {
+  lists: { USA: { asOf: "2023-09-30", period: "FY2023", entries: { acme: 12 } } },
+  status: { USA: { status: "ok", period: "FY2023" }, UK: { status: "stale", period: "1 Oct 2026" } },
 };
 
 const routes = () => [
@@ -30,7 +34,7 @@ const routes = () => [
 
 test("runScan: combines every source, records failures and builds the health summary", async () => {
   const { fetchImpl } = fakeFetch(routes());
-  const { jobs, meta } = await runScan({ config, fetchImpl, sleep: noSleep, nowMs: NOW });
+  const { jobs, meta } = await runScan({ config, fetchImpl, sleep: noSleep, nowMs: NOW, sponsorLists });
   assert.equal(meta.boards, 5);
   assert.equal(meta.boardsFailed, 1);
   assert.equal(meta.failedShare, 0.2);
@@ -38,7 +42,10 @@ test("runScan: combines every source, records failures and builds the health sum
   assert.equal(jobs.length, 4, "the duplicate Acme posting is merged");
   assert.deepEqual(meta.bySource, { gh: 1, lv: 1, ab: 1, wd: 1 });
   assert.deepEqual(meta.byCountry, { USA: 1, UK: 1, Germany: 1, Canada: 1 });
-  assert.equal(meta.bySponsorship.likely, 1, "Acme is a known sponsor and the job is in the USA");
+  assert.equal(meta.bySponsorship.likely, 1, "Acme is on the US list and the job is in the USA");
+  assert.deepEqual(jobs.find((j) => j.company === "Acme").records, [{ country: "USA", text: "12 H-1B approvals in FY2023 (USCIS)" }]);
+  assert.deepEqual(meta.withRecords, { USA: 1 });
+  assert.equal(meta.sponsorLists.UK.status, "stale", "list status is reported in meta.json");
   assert.ok(jobs.every((j, i) => i === 0 || jobs[i - 1].posted >= j.posted), "newest first");
 });
 

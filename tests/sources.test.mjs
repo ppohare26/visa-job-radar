@@ -53,7 +53,8 @@ test("lever: reads lists and locations", async () => {
   assert.equal(jobs[0].remote, true);
   assert.equal(jobs[0].yearsMin, 3);
   assert.ok(jobs[0].skills.includes("Terraform"));
-  assert.equal(jobs[0].sponsorship, "unknown", "known-sponsor 'likely' is for US jobs only");
+  assert.equal(jobs[0].sponsorship, "unknown", "Acme is on the US list only, and this job is in Canada");
+  assert.equal(jobs[0].records, undefined, "no record is attached when there is none");
 });
 
 test("ashby: skips unlisted jobs, adds remote country and compensation", async () => {
@@ -67,7 +68,8 @@ test("ashby: skips unlisted jobs, adds remote country and compensation", async (
   assert.equal(jobs.length, 1);
   assert.deepEqual(jobs[0].countries, ["USA"]);
   assert.equal(jobs[0].salary, "$150K – $190K");
-  assert.equal(jobs[0].sponsorship, "likely", "silent posting, US, known sponsor");
+  assert.equal(jobs[0].sponsorship, "likely", "silent posting, company on the official list of the job's country");
+  assert.deepEqual(jobs[0].records, [{ country: "USA", text: "12 H-1B approvals in FY2023 (USCIS)" }]);
 });
 
 const WD = { name: "Acme", host: "acme.wd1.myworkdayjobs.com", tenant: "acme", site: "Careers" };
