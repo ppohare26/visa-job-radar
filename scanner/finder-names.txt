@@ -1,0 +1,338 @@
+# Well-known tech employers in the target countries, for scripts/find-boards.mjs --names.
+# Only a hint list: every board found is checked against the board service and the official sponsor lists,
+# and reviewed by hand, before it is added to companies.json. One name per line; lines starting with # are ignored.
+1Komma5
+1Password
+Abnormal Security
+Acorns
+Ada
+Adept
+Adyen
+Affirm Holdings
+Airbyte
+Airtable
+Aiven
+Ally
+Amplitude
+Anchorage
+Anduril
+Anyscale
+Applyboard
+Asana
+Atlassian
+Aurora
+Auth0
+Avast
+Babylon
+Benchling
+Benevity
+Bird
+Bitdefender
+Blockchain
+Bolt
+Bolt Technology
+Booking
+Borrowell
+Brex
+Bumble
+Bunq
+Cabify
+Calendly
+Calm
+Canva
+Capital
+Catawiki
+Cazoo
+Celonis
+Census
+Cera
+Chainalysis
+Character
+Checkout
+Checkout com
+Chegg
+Chewy
+Chronosphere
+Circle
+Clark
+ClearScore
+Cleo
+Clio
+Clover Health
+Cohere
+Coinbase
+Color
+Compass
+Confluent
+Consensys
+Contentful
+Coursera
+Coveo
+Cribl
+CrowdStrike
+Cruise
+Crusoe
+Curve
+Dapper
+Dapper Labs
+Darktrace
+Databricks
+Dave
+dbt Labs
+Deel
+DeepMind
+Delivery Hero
+Depop
+Devoted Health
+Dialogue
+Discover
+Docebo
+DoorDash
+Doximity
+Duolingo
+Dynatrace
+eBay
+Einride
+Elastic
+Enpal
+Epidemic Sound
+Etsy
+Expensify
+Factorial
+Faculty
+Faire
+Featurespace
+Fireblocks
+Fivetran
+Flatiron Health
+Flink
+Flock Safety
+Forto
+FullStory
+Gemini Trust
+Ginkgo
+Github
+Gitlab
+Glean
+Glia
+Glovo
+Gong
+Gopuff
+Gorillas
+Grafana
+Grammarly
+Graphcore
+Groq
+Grubhub
+Gymshark
+Hashicorp
+Headspace
+Healthily
+Heap
+Hellofresh
+Hex
+Hightouch
+Hims
+Honeycomb
+Hootsuite
+Hopper
+HubSpot
+Hugging Face
+Inflection
+Insitro
+Instacart
+Jasper
+Jobber
+Just Eat
+Justworks
+Khan Academy
+King
+Kiwi
+Klarna
+Klue
+Koho
+Komodo Health
+Kraken
+Kry
+Labelbox
+Lacework
+Lambda
+LaunchDarkly
+League
+Lightspeed
+Loom
+Lucid
+Lyft Inc
+Mambu
+Marcus
+Marqeta
+Masterclass
+Mercury
+Messagebird
+Miro
+Mistral
+Mixpanel
+Mode
+Mojang
+Mollie
+MoneyLion
+Monzo
+Moonpig
+Mosaic
+Motive
+N8n
+Navan
+Navy Federal
+Neo Financial
+Netskope
+New Relic
+Noom
+Nord Security
+Northvolt
+Notion
+Nuro
+Nuvei
+Oaknorth
+Ocado
+Okta
+Olo
+Onfido
+Opendoor
+OpenSea
+Optimizely
+Orca Security
+Oscar
+Oura
+Outschool
+Paddle
+Paxos
+Paysafe
+Peloton
+Personio
+Picnic
+Pinecone
+Ping Identity
+Pinterest
+Pipedrive
+Plaid
+Planet
+Postmates
+Preply
+Primer
+Productboard
+Public
+Quantexa
+Quizlet
+Raisin
+Ramp
+Rapyd
+Recursion
+Redfin
+Relativity Space
+Relex
+Remote
+Retool
+Revolut
+Ring
+Rippling
+Rivian
+Ro
+Robinhood Markets
+Rocket Lab
+Rohlik
+Runway
+SambaNova
+Samsara
+Scalable Capital
+Scale
+Seedtag
+Segment
+Sennder
+SentinelOne
+Sentry
+ServiceTitan
+Shopify
+SiFive
+Sigma Computing
+Signal AI
+Skyscanner
+Slack
+Smartly
+Snap
+Snowflake
+Snyk
+Solaris
+SpaceX
+Split
+Splunk
+Spotify
+Square
+Squarespace
+Stability AI
+Starling
+Stash
+Sumo Logic
+SumUp
+Supercell
+Synchrony
+Synthesia
+Takeaway
+Tanium
+Taxfix
+Tempus
+Tenstorrent
+Thinkific
+Thought Machine
+ThoughtSpot
+Tide
+Tier
+Tink
+Toast
+Toast Inc
+Top Hat
+Trade Republic
+Trainline
+Travelperk
+Truecaller
+Truelayer
+Twitch
+Typeform
+Uber
+Udemy
+UiPath
+Uniswap
+Unity
+Varo
+Veriff
+Verkada
+Vidyard
+Vinted
+Voi
+Wallapop
+Wattpad
+Wayfair
+Wayve
+Wealthfront
+Wealthsimple
+Weaviate
+Webflow
+Webull
+Wefox
+Weights Biases
+Whoop
+Wise
+Wix
+Wiz
+Wolt
+Workday
+Writer
+Yapily
+Zalando
+Zapier
+Zego
+Zendesk
+Zillow
+Zipline
+Zocdoc
+Zopa
+Zscaler

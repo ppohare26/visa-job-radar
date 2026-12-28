@@ -13,13 +13,16 @@ import { greenhouse } from "./lib/sources/greenhouse.mjs";
 import { lever } from "./lib/sources/lever.mjs";
 import { ashby } from "./lib/sources/ashby.mjs";
 import { workday } from "./lib/sources/workday.mjs";
+import { smartrecruiters } from "./lib/sources/smartrecruiters.mjs";
+import { recruitee } from "./lib/sources/recruitee.mjs";
+import { personio } from "./lib/sources/personio.mjs";
 import { makePacer } from "./lib/pacer.mjs";
 import { loadLists, makeLookup } from "./lib/sponsors/records.mjs";
 
-const SOURCES = { greenhouse, lever, ashby, workday };
+const SOURCES = { greenhouse, lever, ashby, smartrecruiters, recruitee, personio, workday };
 // How many boards of each kind run at once. Workday boards run one after another
 // (alongside the other kinds), because Workday's rate limit is shared across its sites.
-const CONCURRENCY = { greenhouse: 8, lever: 4, ashby: 6, workday: 1 };
+const CONCURRENCY = { greenhouse: 8, lever: 4, ashby: 6, smartrecruiters: 3, recruitee: 4, personio: 4, workday: 1 };
 const RESERVE_MS = 60e3; // time kept back at the end of the budget for writing files
 
 const NAMES = {
@@ -67,6 +70,7 @@ export async function runScan({
   const workdayPacer = makePacer({ sleep, minGapMs: wd.minGapMs ?? 3000, maxGapMs: wd.maxGapMs ?? 30000 });
   const ctx = {
     getJSON: client.getJSON,
+    getText: client.getText,
     sleep,
     nowMs,
     cutoffMs: nowMs - maxAgeDays * 864e5,

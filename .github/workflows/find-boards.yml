@@ -1,0 +1,98 @@
+name: Find job boards (by hand)
+
+# The company finder (Stage 7.2), started by hand from the Actions tab: "Run workflow".
+# It checks which employers on the official sponsor lists have a public job board on each service, and saves
+# a report for review. It changes nothing: boards are added to scanner/companies.json only after a person
+# has checked them (README > Add a company).
+#
+# Each service runs as its own job on its own machine, at a slow steady pace, because the services
+# limit how fast one address may check names.
+on:
+  workflow_dispatch:
+    inputs:
+      services:
+        description: "Services to check (comma-separated)"
+        default: "greenhouse,ashby,lever,smartrecruiters,recruitee,personio"
+        type: string
+      us_min:
+        description: "US employers with at least this many H-1B approvals"
+        default: "10"
+        type: string
+      netherlands:
+        description: "Also try every name on the Netherlands register (SmartRecruiters, Recruitee, Personio only)"
+        default: false
+        type: boolean
+      gap_ms:
+        description: "Pause after each check, in milliseconds (higher is gentler)"
+        default: "1000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: find-boards
+  cancel-in-progress: false
+
+jobs:
+  find:
+    name: Find boards (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [greenhouse, ashby, lever, smartrecruiters, recruitee, personio]
+    steps:
+      # A matrix value can't be used in a job's own "if", so each job checks here whether its service was asked for.
+      - name: Is this service selected?
+        id: pick
+        env:
+          SERVICES: ${{ inputs.services }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          if [[ ",${SERVICES// /}," == *",$SERVICE,"* ]]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "Not selected: $SERVICE"; fi
+      - if: steps.pick.outputs.run == 'yes'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - if: steps.pick.outputs.run == 'yes'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Restore the official sponsor lists
+        if: steps.pick.outputs.run == 'yes'
+        uses: actions/cache/restore@v6
+        with:
+          path: .sponsors
+          key: sponsor-lists-${{ github.run_id }}
+          restore-keys: sponsor-lists-
+      - name: Refresh the official sponsor lists
+        if: steps.pick.outputs.run == 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scanner/sponsors.mjs .sponsors
+      - name: Find boards
+        if: steps.pick.outputs.run == 'yes'
+        timeout-minutes: 280
+        env:
+          SERVICE: ${{ matrix.service }}
+          US_MIN: ${{ inputs.us_min }}
+          NETHERLANDS: ${{ inputs.netherlands }}
+          GAP_MS: ${{ inputs.gap_ms }}
+          UV_THREADPOOL_SIZE: "16"
+        run: |
+          [[ "$US_MIN" =~ ^[0-9]+$ ]] || { echo "us_min must be a whole number"; exit 1; }
+          [[ "$GAP_MS" =~ ^[0-9]+$ ]] || { echo "gap_ms must be a whole number"; exit 1; }
+          args=(--us-min "$US_MIN" --names scanner/finder-names.txt --kinds "$SERVICE" --gap-ms "$GAP_MS" --out "find-boards-$SERVICE.json")
+          if [ "$NETHERLANDS" = "true" ]; then args+=(--nl); fi
+          node scripts/find-boards.mjs "${args[@]}"
+          cat "find-boards-$SERVICE.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the report
+        if: always() && steps.pick.outputs.run == 'yes'
+        uses: actions/upload-artifact@v7
+        with:
+          name: find-boards-${{ matrix.service }}
+          path: find-boards-${{ matrix.service }}.*
+          if-no-files-found: warn
+          retention-days: 14

@@ -8,6 +8,9 @@
 //   Greenhouse: GET /v1/boards/<board>/jobs/<id> answers 200 (404 when closed)
 //   Lever:      GET /v0/postings/<board>/<id> answers 200 (404 when closed)
 //   Ashby:      the posting is still in the board's list
+//   SmartRecruiters: GET /v1/companies/<board>/postings/<id> answers 200 (404 when closed)
+//   Recruitee:  the posting is still in the board's offers list
+//   Personio:   the posting is still in the board's XML feed
 //   Workday:    the job's JSON says canApply
 // The posting's public page is also fetched and reported. Some company sites answer 403 to
 // scripts (bot protection), so the page alone can't decide.
@@ -25,6 +28,14 @@ const CLOSED = /(no longer (accepting|available|open)|job (is )?(closed|expired)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ashbyLists = new Map();
+const boardLists = new Map(); // Recruitee and Personio: the ids open now, per board
+async function idsOf(key, url, read) {
+  if (!boardLists.has(key)) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    boardLists.set(key, r.ok ? read(await r.text()) : null);
+  }
+  return boardLists.get(key);
+}
 async function apiOpen(j) {
   const [src, board, ...rest] = j.id.split(":");
   const id = rest.join(":");
@@ -42,6 +53,18 @@ async function apiOpen(j) {
       ashbyLists.set(board, r.ok ? new Set(((await r.json()).jobs || []).map((x) => x.id)) : null);
     }
     const set = ashbyLists.get(board);
+    return set ? set.has(id) : null;
+  }
+  if (src === "sr") {
+    const r = await fetch(`https://api.smartrecruiters.com/v1/companies/${board}/postings/${id}`, { signal: AbortSignal.timeout(30000) });
+    return r.status === 200 ? true : r.status === 404 ? false : null;
+  }
+  if (src === "rc") {
+    const set = await idsOf(`rc:${board}`, `https://${board}.recruitee.com/api/offers/`, (t) => new Set((JSON.parse(t).offers || []).map((o) => String(o.id))));
+    return set ? set.has(id) : null;
+  }
+  if (src === "ps") {
+    const set = await idsOf(`ps:${board}`, `https://${board}.jobs.personio.de/xml?language=en`, (t) => new Set([...t.matchAll(/<position>\s*<id>(\d+)<\/id>/g)].map((m) => m[1])));
     return set ? set.has(id) : null;
   }
   return null;
