@@ -22,6 +22,10 @@ export function readData(dir) {
 const MAX_MB = Number(process.env.MAX_DATA_MB || 5);
 const goodJob = (j) => j && typeof j.id === "string" && j.title && j.company && /^https:\/\//.test(j.url) && Array.isArray(j.countries) && j.countries.length && /^\d{4}-\d{2}-\d{2}$/.test(j.posted);
 
+const goodRecords = (j, meta) => j?.records === undefined || (Array.isArray(j.records) && j.records.length > 0 && j.records.every((r) =>
+  r && typeof r.text === "string" && r.text.length > 0 && r.text.length <= 120 && j.countries.includes(r.country)
+  && meta?.sponsorLists?.[r.country]?.status === "ok"));
+
 /** The data is well formed (what the website needs), whatever its size. */
 export function shapeChecks(data) {
   const { jobs, meta } = data || {};
@@ -31,6 +35,8 @@ export function shapeChecks(data) {
     ["jobs.json and meta.json agree", arr && jobs.length === meta?.jobs, arr ? `${jobs.length} vs ${meta?.jobs}` : ""],
     ["every job has an id, title, company, https link, country and date", arr && jobs.every(goodJob), ""],
     ["ids are unique", arr && new Set(jobs.map((j) => j?.id)).size === jobs.length, ""],
+    // Sponsor facts (Stage 7.1): short text, for a country the job is in, from a list that was within its age limit.
+    ["every sponsor-list fact is well formed and from a list in date", arr && jobs.every((j) => goodRecords(j, meta)), ""],
     [`jobs.json is under ${MAX_MB} MB (visitors download it)`, arr && JSON.stringify(jobs).length <= MAX_MB * 1e6, arr ? `${(JSON.stringify(jobs).length / 1e6).toFixed(2)} MB` : ""],
   ];
 }

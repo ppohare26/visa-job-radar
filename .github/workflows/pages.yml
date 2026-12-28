@@ -50,10 +50,31 @@ jobs:
           for f in jobs.json meta.json; do
             curl -fsSL --retry 2 --max-time 60 "$SITE_URL/data/$f" -o "previous/$f" || { echo "No live $f yet"; rm -f "previous/$f"; }
           done
+      # The official sponsor lists (UK, US, Canada, Netherlands) are kept in GitHub's cache, not in the repo
+      # (decision E). Each run refreshes them; a government site that is down keeps its last good copy, and
+      # the scanner stops using a copy once it is older than that list's limit.
+      - name: Restore the official sponsor lists
+        uses: actions/cache/restore@v6
+        with:
+          path: .sponsors
+          key: sponsor-lists-${{ github.run_id }}
+          restore-keys: sponsor-lists-
+      - name: Refresh the official sponsor lists
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scanner/sponsors.mjs .sponsors
+      - name: Save the official sponsor lists
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: .sponsors
+          key: sponsor-lists-${{ github.run_id }}
       - name: Scan company job boards
         id: scan
         continue-on-error: true
         timeout-minutes: 32
+        env:
+          SPONSORS_DIR: .sponsors
         run: node scanner/scan.mjs fresh
       - name: Choose the data to publish (health gate)
         id: choose

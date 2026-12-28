@@ -52,12 +52,13 @@ test("sponsorship: 'no' wins when a posting says both", () => {
   assert.equal(label("We sponsor visas in the UK. For this US role we will not sponsor visas."), "no");
 });
 
-test("sponsorship: 'likely' only for a silent posting, in the USA, at a known sponsor", () => {
-  const silent = "Build distributed systems.";
-  assert.equal(label(silent, { knownSponsor: true, inUSA: true }), "likely");
-  assert.equal(label(silent, { knownSponsor: true, inUSA: false }), "unknown", "known sponsor list is about US visas");
-  assert.equal(label(silent, { knownSponsor: false, inUSA: true }), "unknown");
-  assert.equal(label("We will not sponsor visas.", { knownSponsor: true, inUSA: true }), "no", "posting wording beats the list");
+test("sponsorship: 'likely' only for a silent posting at a company on an official sponsor list", () => {
+  const silent = "Build distributed systems in Go.";
+  assert.equal(label(silent, { onOfficialList: true }), "likely");
+  assert.equal(label(silent, { onOfficialList: false }), "unknown");
+  assert.equal(label(silent), "unknown");
+  assert.equal(label("We will not sponsor visas.", { onOfficialList: true }), "no", "posting wording beats the list");
+  assert.equal(label("We offer visa sponsorship.", { onOfficialList: false }), "yes");
 });
 
 test("sponsorship: evidence quotes the sentence that decided it", () => {
