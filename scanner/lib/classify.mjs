@@ -14,11 +14,19 @@ export function plainText(html) {
 }
 
 // ---------- Is this a software/tech role? ----------
-const TECH = /\b(engineer(ing)?|developer|programmer|architect|sre|devops|scientist|machine learning|data analyst|analytics engineer|security analyst|tech(nical)? lead|software|sdet|member of technical staff)\b/i;
-const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician|structural|(executive|administrative) assistant|gtm|go-to-market|customer (engineer|architect)|deal desk|technical services|developer (success|relations|advocate|advocacy)|devrel|technical account)\b/i;
+// "Scientist" counts only with a computing word before it (data, research, ML…): Stage 7.2 boards such as AbbVie
+// list many lab roles ("Senior Scientist I, Method Development"). Chip-manufacturing roles (wafer, yield, NAND…)
+// are left out with the other non-software engineering titles.
+const TECH = /\b(engineer(ing)?|developer|programmer|architect|sre|devops|(?:data|research|applied|machine learning|ml|ai|computer|algorithms?|decision|quantitative|quant|nlp|analytics|abuse)\s+scientist|machine learning|data analyst|analytics engineer|security analyst|tech(nical)? lead|software|sdet|member of technical staff)\b/i;
+const NOT_TECH = /\b(sales|solutions? (engineer|architect|consultant)|pre-?sales|account (executive|manager)|recruit(er|ing)|talent|marketing|counsel|legal|attorney|customer success|customer support|support engineer|field (engineer|service)|forward deployed|implementation (engineer|consultant|manager)|mechanical|electrical|civil|hvac|wafer|yield|nand|process integration|package design|failure analysis|acoustic|cmm|metrology|lithography|etch|sourc(?:er|ing)|industrial|materials|facility|customer engineering|solutions? engineering|business (?:&|and) project development|business development|propulsion|avionics|thermal|structures|test technician|supplier|facilities|manufacturing|process engineer|hardware technician|construction|chemical|mining|nurse|clinical|physician|structural|(executive|administrative) assistant|gtm|go-to-market|customer (engineer|architect)|deal desk|technical services|developer (success|relations|advocate|advocacy)|devrel|technical account)\b/i;
+
+// A title that says it's a software engineer or developer is always a tech role, whatever else it says
+// ("Senior Software Engineer II - Ads Data Solutions Engineering").
+const SOFTWARE = /\bsoftware\s+(?:engineer|developer|development engineer)\b/i;
 
 export function isTechRole(title) {
-  return TECH.test(title || "") && !NOT_TECH.test(title || "");
+  const t = title || "";
+  return TECH.test(t) && (!NOT_TECH.test(t) || SOFTWARE.test(t));
 }
 
 // ---------- Visa sponsorship wording ----------
@@ -34,6 +42,9 @@ const NO_SPONSOR = [
   /\bnow\s+or\s+in\s+the\s+future\b[^.]{0,40}\bsponsorship/i,
   /\bsponsorship\b[^.]{0,40}\bnow\s+or\s+in\s+the\s+future/i,
   /\bmust\s+be\s+(?:a\s+)?(?:u\.?s\.?|united states)\s+citizen/i,
+  // Export-control (ITAR/EAR) wording, as SpaceX uses: "applicant must be a (i) U.S. citizen or national, (ii) U.S. lawful,
+  // permanent resident (aka green card holder)…". Also "must be a U.S. person".
+  /\bmust\s+be\s+(?:a\s+|an\s+)?(?:\(i\)\s*)?(?:u\.?s\.?|united states)\s+(?:citizen|national|person)\b/i,
   /\b(?:u\.?s\.?|united states)\s+citizenship\s+(?:is\s+)?required/i,
   /\brequires?\s+(?:u\.?s\.?|united states)\s+citizenship/i,
   /\b(?:active|current)\s+(?:secret|top secret|ts\/sci|security)\s+clearance\b/i,
@@ -111,7 +122,8 @@ export function workdayDaysAgo(postedOn) {
 /** "Gusto, Inc." → "Gusto", "Wolt - English" → "Wolt". */
 export function cleanCompany(name) {
   return String(name || "")
-    .replace(/\s+-\s+(English|EN|Careers|Jobs)$/i, "")
+    .replace(/\s+-\s+(English|EN|Careers|Jobs|External)$/i, "")
+    .replace(/^Careers at\s+/i, "")
     .replace(/,?\s+(Inc\.?|LLC|Ltd\.?|Limited|GmbH|Corp\.?|Corporation|S\.?A\.?|B\.?V\.?|plc)$/i, "")
     .replace(/\s+/g, " ")
     .trim();

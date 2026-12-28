@@ -10,7 +10,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 ## How it works
 
-- **Every morning, GitHub Actions reads company career sites.** It uses the public job boards of 164 companies (Greenhouse, Lever and Ashby), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
+- **Every morning, GitHub Actions reads company career sites.** It uses the public job boards of 279 companies (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Personio), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
 - **Each posting is checked for visa wording.** The label is *Sponsors*, *Likely*, *Check* or *No*. It comes from what the posting itself says, and *Likely* means the posting is silent but the company is on the government's official sponsor list for that country (UK, USA, Canada, Netherlands).
 - **You add your resume on the website.** It's read in your browser and **never uploaded**. The site picks out your skills, years and kind of role, which you can edit, and ranks the jobs by fit.
 - **You track your applications** in your own browser.
@@ -28,14 +28,14 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 5 | Daily automatic scan and deploy | Done |
 | 6 | Privacy, security and v1.0 launch | Done: [v1.0](https://github.com/ppohare26/visa-job-radar/releases/tag/v1.0) |
 | 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | Done |
-| 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder | In review |
+| 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder: 279 boards, about 2,200 jobs | In review |
 | 7.3–7.4 | Pay vs. visa minimum; feeds and share links | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
 ## The scanner
 
-`scanner/scan.mjs` reads 164 company job boards and writes `jobs.json` and `meta.json` ([format](docs/data-format.md)). A full scan takes under a minute.
+`scanner/scan.mjs` reads 279 company job boards and writes `jobs.json` and `meta.json` ([format](docs/data-format.md)). A full scan takes under a minute.
 
 ```sh
 node scanner/scan.mjs site/data              # full scan

@@ -32,6 +32,12 @@ const NAMES = {
   sofi: "SoFi", mongodb: "MongoDB", gitlab: "GitLab", bitgo: "BitGo", n26: "N26", sumup: "SumUp",
   shieldai: "Shield AI", ionos: "IONOS", solarisbank: "Solaris", whoop: "WHOOP",
   elevenlabs: "ElevenLabs", clickhouse: "ClickHouse", backmarket: "Back Market", "1password": "1Password",
+  // Stage 7.2 boards whose services give no company name (Ashby, Lever, Personio)
+  servicetitan: "ServiceTitan", uipath: "UiPath", n8n: "n8n", truelayer: "TrueLayer", fullstory: "FullStory",
+  neofinancial: "Neo Financial", matchgroup: "Match Group", modeln: "Model N", snaplogic: "SnapLogic",
+  cribl: "Cribl", writer: "Writer", hex: "Hex", glia: "Glia", klue: "Klue", circle: "Circle", dave: "Dave",
+  upgrade: "Upgrade", zego: "Zego", paxos: "Paxos", lambda: "Lambda", crusoe: "Crusoe", faculty: "Faculty",
+  clark: "CLARK", coupa: "Coupa", veeva: "Veeva Systems", olo: "Olo", zopa: "Zopa", moonpig: "Moonpig",
 };
 export const prettyName = (slug) => NAMES[slug] || String(slug).replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
 
