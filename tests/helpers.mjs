@@ -36,9 +36,7 @@ export function ctxFor(fetchImpl, extra = {}) {
       sleep: noSleep,
       nowMs: NOW,
       cutoffMs: daysAgo(30),
-      // Stands in for the official sponsor lists: Acme is on the US list only.
-      recordsFor: (names, countries) => (names.some((n) => /acme/i.test(n)) && countries.includes("USA")
-        ? [{ country: "USA", text: "12 H-1B approvals in FY2023 (USCIS)" }] : []),
+      knownSponsors: new Set(["acme"]), // already a nameKey
       prettyName: (s) => s.charAt(0).toUpperCase() + s.slice(1),
       ...extra,
     };
