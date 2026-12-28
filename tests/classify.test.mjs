@@ -122,3 +122,32 @@ test("cleanCompany and nameKey", () => {
   assert.equal(nameKey("DoorDash USA"), "doordashusa");
   assert.equal(nameKey("1Password"), "1password");
 });
+
+test("sponsorship: export-control wording that needs a US citizen, green card holder or US person is a No (Stage 7.2)", async () => {
+  const { sponsorship } = await import("../scanner/lib/classify.mjs");
+  const spacex = "ITAR REQUIREMENTS: To conform to U.S. Government export regulations, applicant must be a (i) U.S. citizen or national, (ii) U.S. lawful, permanent resident (aka green card holder), (iii) Refugee under 8 U.S.C. § 1157, or (iv) Asylee under 8 U.S.C. § 1158.";
+  assert.equal(sponsorship(spacex).sponsorship, "no");
+  assert.equal(sponsorship("Due to export controls, you must be a U.S. person.").sponsorship, "no");
+  assert.equal(sponsorship("We work with U.S. persons and global teams.", { onOfficialList: true }).sponsorship, "likely", "mentioning US persons isn't a requirement");
+});
+
+test("isTechRole: scientists count only with a computing word; chip-manufacturing roles are left out (Stage 7.2)", async () => {
+  const { isTechRole } = await import("../scanner/lib/classify.mjs");
+  for (const t of ["Data Scientist", "Research Scientist, LLM", "Applied Scientist II", "Senior Machine Learning Scientist", "Senior Algorithm Scientist",
+    "Research Engineer / Scientist, Pretraining", "Site Reliability Engineer", "Firmware Engineer", "Systems Test Engineer"]) assert.ok(isTechRole(t), t);
+  for (const t of ["Senior Scientist I, Method Development", "Associate Scientist II, Biobanking", "Wafer Yield & Failure Analysis Engineer",
+    "Senior NAND Process Integration Engineer", "Acoustic Engineer", "Principal Package Design Engineer", "Metrology & Measurement Engineer"]) assert.ok(!isTechRole(t), t);
+});
+
+test("cleanCompany: board titles such as 'Careers at Tide' and '… - External' become the company name (Stage 7.2)", () => {
+  assert.equal(cleanCompany("Careers at Tide"), "Tide");
+  assert.equal(cleanCompany("Toshiba Global Commerce Solutions - External"), "Toshiba Global Commerce Solutions");
+});
+
+test("isTechRole: hardware, supplier and solution-engineering titles are left out, but a software engineer title always counts (Stage 7.2)", () => {
+  for (const t of ["Senior Avionics Engineer II", "Sr. Materials Engineer, Polymer Development", "Supplier Development Engineer, Fabrications",
+    "Electronic Sourcing Engineer II (Onsite)", "Technical Sourcer - Data Science/Machine Learning", "Solution Engineering Manager",
+    "Industrial Engineer - Standard Line Balancing", "Facility Operations Engineer (Plano, TX)", "Senior Thermal Engineer II"]) assert.ok(!isTechRole(t), t);
+  for (const t of ["Senior Software Engineer II - Ads Data Solutions Engineering", "Software Engineer, Supplier Platform", "Software Developer, Compute",
+    "Senior Backend Engineer"]) assert.ok(isTechRole(t), t);
+});
