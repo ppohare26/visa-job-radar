@@ -54,6 +54,10 @@ Salary minimums for the pay check in Details (Stage 7.3). It isn't made by the s
 
 An entry with a missing or malformed field is ignored by the page.
 
+## `site/feeds/` (made by the daily run)
+
+[`scripts/feeds.mjs`](../scripts/feeds.mjs) writes RSS 2.0 feeds from the published `jobs.json` and `meta.json`: `<country>.xml` and `<country>-<family>.xml` for every country the site offers and every kind of role (for example `uk.xml`, `uk-backend.xml`, `europe-any-ml.xml`), and `index.html` listing them with counts. Items are jobs posted in the 7 days before `generatedAt`, without `sponsorship: "no"`, newest first, at most 100. Each item has `title` ("<title> at <company>"), `link` (the posting), `guid` (the job id), `pubDate` (the posted date), `category` ("Visa: Sponsors" etc.) and a plain-text `description`.
+
 ## `meta.json`
 
 The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource` / `withRecords` (jobs with an official record, by country), `sponsorLists` (each list's `status`: `ok`, `stale`, `missing` or `unreadable`, with its `period` and number of names), and lists of `failures`, `partial` boards and the `slowest` boards.

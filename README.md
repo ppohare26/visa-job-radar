@@ -15,6 +15,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 - **You add your resume on the website.** It's read in your browser and **never uploaded**. The site picks out your skills, years and kind of role, which you can edit, and ranks the jobs by fit.
 - **Pay is compared with the visa salary minimum** where a posting lists yearly pay: UK Skilled Worker, Netherlands highly skilled migrant and EU Blue Card, and France EU Blue Card. Every amount links to the official page it came from.
 - **You track your applications** in your own browser.
+- **Free alerts, no account:** RSS feeds per country and kind of role, and a link that shares a search.
 
 **It costs $0 to run:** GitHub Actions and Pages are free for public repos, the job boards' APIs are public, and no paid AI is used.
 
@@ -30,8 +31,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 6 | Privacy, security and v1.0 launch | Done: [v1.0](https://github.com/ppohare26/visa-job-radar/releases/tag/v1.0) |
 | 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | Done |
 | 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder: 279 boards, about 2,200 jobs | Done |
-| 7.3 | Pay vs. visa minimum (UK, Netherlands, France) | In review |
-| 7.4 | Feeds and share links | Planned |
+| 7.3 | Pay vs. visa minimum (UK, Netherlands, France) | Done |
+| 7.4 | Free RSS feeds and share links | In review |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -142,6 +143,7 @@ GitHub pauses scheduled workflows in public repos after 60 days without activity
 - **Choices:** countries, a visa filter (hide *No* by default), how recent, minimum fit, remote only, hide internships and manager roles, and a search box.
 - **Results:** best fit first. **Details** on each job shows the score breakdown, the skills you have and don't, and the sentence that decided the visa label.
 - **Pay vs. visa minimum** (in Details): see below.
+- **Copy link to this search** and **Feeds**: see [Feeds and share links](#feeds-and-share-links).
 - **My applications:** set a status (Saved, Applied, Interviewing, Offer, Rejected, Not interested) and a note. Tracked jobs stay even after the posting closes.
 - **Download CSV** and **Copy for an AI chat** (your profile and the jobs shown, ready to paste into any AI chat; the resume text isn't included).
 - Works on phones, follows the device's dark mode (or pick a theme), and passes automated accessibility checks (axe-core).
@@ -163,6 +165,20 @@ Where a posting lists pay, Details says whether it **meets** or is **below** the
 - **This is a guide, not immigration advice.** The real minimum can depend on the occupation's going rate, your age, your degree and other conditions. Posted pay can include bonus (for example *OTE*) or holiday allowance.
 
 **Keeping it up to date (by hand, no schedule):** each January, check the Netherlands amounts on the IND page and update `validFrom`, `validUntil`, `checked` and the amounts. When any government changes its minimum, update that entry. To add a country, copy an entry, fill every field from the government's own page, add the government's domain to the list in [`tests/pay-check.test.mjs`](tests/pay-check.test.mjs), and run `npm test`.
+
+## Feeds and share links
+
+**Feeds.** The daily run writes free RSS feeds into the site ([`scripts/feeds.mjs`](scripts/feeds.mjs)), listed on the [feeds page](https://ppohare26.github.io/visa-job-radar/feeds/):
+
+- one per country (`feeds/uk.xml`) and per country and kind of role (`feeds/uk-backend.xml`), for every country the site offers, so a feed's address never disappears on a quiet day;
+- each has the jobs posted in the last 7 days, newest first, at most 100, with the visa label, the posting's sentence, official records, location, pay and skills;
+- postings that say they won't sponsor are left out, as on the site by default.
+
+Feeds are made only from the published job data and hold nothing about any visitor. Writing them can't stop the day's jobs: if it fails, the site is published without feeds.
+
+**Share links.** *Copy link to this search* copies the site's address with the countries and filters after a `#`. That part of a link is never sent to the server. Your skills, years and kinds of role are added only if you tick *Include my skills in the link*, and then only skill names from the site's own list. Never the resume, notes or tracked jobs.
+
+Opening a link sets its filters. Its skills are used only if that browser has no profile yet, so a link never replaces someone's own profile.
 
 ## Privacy and security
 

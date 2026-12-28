@@ -119,7 +119,13 @@ test("workflow: daily at 11:15 UTC, health gate before upload, deploy only after
   const gate = wf.indexOf("scripts/choose-data.mjs fresh previous site/data");
   const upload = wf.indexOf("actions/upload-pages-artifact@");
   assert.ok(gate > 0 && upload > gate, "health gate runs before the site is packaged");
-  assert.doesNotMatch(wf.slice(wf.indexOf("id: choose"), upload), /continue-on-error/, "a failed gate stops the build");
+  const chooseStep = wf.slice(wf.indexOf("id: choose"), wf.indexOf("- name:", wf.indexOf("id: choose")));
+  assert.ok(chooseStep.includes("choose-data.mjs"));
+  assert.doesNotMatch(chooseStep, /continue-on-error/, "a failed gate stops the build");
+  // Feeds (Stage 7.4) are written after the gate, from the chosen data, and can't stop the day's jobs.
+  const feeds = wf.indexOf("run: node scripts/feeds.mjs site/data site/feeds");
+  assert.ok(feeds > gate && feeds < upload, "feeds are made from the chosen data, before the site is packaged");
+  assert.match(wf.slice(wf.lastIndexOf("- name:", feeds), feeds), /continue-on-error: true/);
   assert.match(wf, /FRESH_ONLY: \$\{\{ github\.event_name == 'schedule' \|\| github\.event_name == 'pull_request' \}\}/);
   assert.match(wf, /deploy:[\s\S]*needs: build[\s\S]*if: github\.event_name != 'pull_request'/);
   assert.match(wf, /^permissions:\s*\n\s*contents: read\s*$/m, "workflow token is read-only by default");

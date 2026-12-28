@@ -81,6 +81,11 @@ jobs:
         env:
           FRESH_ONLY: ${{ github.event_name == 'schedule' || github.event_name == 'pull_request' }}
         run: node scripts/choose-data.mjs fresh previous site/data
+      # The free RSS feeds (Stage 7.4), made from the data just chosen. A failure here never stops the
+      # day's jobs from being published: the site goes out without feeds and the run shows a warning.
+      - name: Write the job feeds
+        continue-on-error: true
+        run: node scripts/feeds.mjs site/data site/feeds
       - name: Scan details
         if: always()
         run: |
