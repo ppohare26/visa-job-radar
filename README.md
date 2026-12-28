@@ -16,6 +16,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 - **Pay is compared with the visa salary minimum** where a posting lists yearly pay: UK Skilled Worker, Netherlands highly skilled migrant and EU Blue Card, and France EU Blue Card. Every amount links to the official page it came from.
 - **You track your applications** in your own browser.
 - **Free alerts, no account:** RSS feeds per country and kind of role, and a link that shares a search.
+- **A job-search agent for Claude Code** ranks the jobs against your resume on your own computer and explains each pick. See [Job-search agent](#job-search-agent-claude-code).
 
 **It costs $0 to run:** GitHub Actions and Pages are free for public repos, the job boards' APIs are public, and no paid AI is used.
 
@@ -32,7 +33,8 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | Done |
 | 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder: 279 boards, about 2,200 jobs | Done |
 | 7.3 | Pay vs. visa minimum (UK, Netherlands, France) | Done |
-| 7.4 | Free RSS feeds and share links | In review |
+| 7.4 | Free RSS feeds and share links | Done |
+| Agent | Job-search agent for Claude Code | In review |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -179,6 +181,23 @@ Feeds are made only from the published job data and hold nothing about any visit
 **Share links.** *Copy link to this search* copies the site's address with the countries and filters after a `#`. That part of a link is never sent to the server. Your skills, years and kinds of role are added only if you tick *Include my skills in the link*, and then only skill names from the site's own list. Never the resume, notes or tracked jobs.
 
 Opening a link sets its filters. Its skills are used only if that browser has no profile yet, so a link never replaces someone's own profile.
+
+## Job-search agent (Claude Code)
+
+If you use [Claude Code](https://claude.com/claude-code), this repo includes a job-search agent, [`.claude/agents/visa-job-finder.md`](.claude/agents/visa-job-finder.md).
+
+1. Clone the repo and open Claude Code in its folder. Node.js 20 or newer is needed; nothing has to be installed with npm.
+2. Ask: *"Use the visa-job-finder agent. My resume is at ~/Documents/resume.pdf. I want backend jobs in the UK or the Netherlands."*
+
+The agent:
+- reads your resume;
+- ranks the site's live jobs with [`scripts/rank-jobs.mjs`](scripts/rank-jobs.mjs), using the site's own matching, filters and pay check;
+- lists the best fits with their visa labels (quoting the posting and any official sponsor record), pay and the pay check, and gives its top picks;
+- on request, reads a posting and suggests what to put first in your application, using only facts from your resume and the posting.
+
+**Privacy:** the resume stays on your computer and in your own Claude conversation. The agent can't write files (it has no Write or Edit tool) and is told never to commit or send the resume anywhere. The script reads `.docx`, `.txt` and `.md` files itself; for a PDF, the agent reads the text and passes it to the script on standard input. The script fetches only the site's public job list, writes nothing and runs no other programs. It costs this project nothing: the agent runs on your own Claude account.
+
+You can also run the script by hand: `node scripts/rank-jobs.mjs --resume cv.docx --countries "UK,Netherlands" --age 14`. It prints JSON; run it with no options to see the usage.
 
 ## Privacy and security
 
