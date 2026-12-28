@@ -6,7 +6,7 @@ import { profileFromText, rankJobs, scoreJob } from "./match.js";
 import { readResumeFile } from "./resume-file.js";
 import {
   STATUSES, VISA, VISA_FILTERS, AGES, loadState, saveState, countryCounts, filterRanked, emptyHint,
-  setStatus, trackedRows, toCSV, aiPrompt, postedLabel, tidyLocation,
+  setStatus, trackedRows, toCSV, aiPrompt, postedLabel, tidyLocation, recordsText, listsUsed,
 } from "./app-core.js";
 
 const PAGE = 50;
@@ -107,6 +107,12 @@ function skillsHTML(job, score) {
   return shown ? shown + (list.length > 8 ? ` <span class="muted">+${list.length - 8}</span>` : "") : `<span class="muted">–</span>`;
 }
 
+function recordsHTML(j) {
+  const recs = Array.isArray(j.records) ? j.records : [];
+  if (!recs.length) return "";
+  return `<p class="records-h"><b>Official sponsor records</b></p><ul class="records">${recs.map((r) => `<li><b>${esc(r.country)}:</b> ${esc(r.text)}</li>`).join("")}</ul>`;
+}
+
 function detailHTML({ job: j, score: s, closed }, id) {
   const v = VISA[j.sponsorship] || VISA.unknown;
   const ask = [j.yearsMin != null ? `${j.yearsMin}+ years` : null, j.level && j.level !== "mid" ? `${j.level} level` : null].filter(Boolean).join(", ");
@@ -120,6 +126,7 @@ function detailHTML({ job: j, score: s, closed }, id) {
       ${j.salary ? `<p><b>Pay:</b> ${esc(j.salary)}</p>` : ""}</div>
     <div><h3>Visa: ${esc(v.label)}</h3><p>${esc(v.tip)}</p>
       ${j.evidence ? `<blockquote>“${esc(j.evidence)}”</blockquote>` : ""}
+      ${recordsHTML(j)}
       <p class="muted small">${closed ? "This posting is no longer listed. " : ""}Always confirm sponsorship with the employer.</p></div>
     ${app ? `<div class="note"><label for="note-${id}"><b>Your note</b></label><textarea id="note-${id}" class="app-note" data-id="${esc(j.id)}" rows="3" maxlength="500" placeholder="Recruiter, referral, next step…">${esc(app.note)}</textarea></div>` : ""}
   </div></td></tr>`;
@@ -139,7 +146,7 @@ function rowHTML(r, i) {
     <td class="role"><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}<span class="sr-only"> (opens the company's site)</span></a><span class="sub">${sub}</span>${closed ? `<span class="sub warn">No longer listed</span>` : ""}</td>
     <td class="loc" data-label="Location" title="${esc(j.location)}">${esc(loc)}</td>
     <td class="nowrap" data-label="Posted" title="${esc(j.posted)}">${postedLabel(j.posted)}</td>
-    <td data-label="Visa"><span class="badge ${esc(j.sponsorship)}" title="${esc(v.tip + (j.evidence ? `\n“${j.evidence}”` : ""))}">${esc(v.label)}</span></td>
+    <td data-label="Visa"><span class="badge ${esc(j.sponsorship)}" title="${esc(v.tip + (j.evidence ? `\n“${j.evidence}”` : "") + (recordsText(j) ? `\n${recordsText(j)}` : ""))}">${esc(v.label)}</span></td>
     <td class="skills" data-label="Skills">${skillsHTML(j, s)}</td>
     <td data-label="Application"><select class="app" aria-label="Application status for ${esc(j.title)} at ${esc(j.company)}">
       <option value="">Not tracked</option>${STATUSES.map((x) => `<option ${x === status ? "selected" : ""}>${x}</option>`).join("")}</select></td>
@@ -192,6 +199,10 @@ function renderMeta() {
   el.textContent = `${plural(m.jobs ?? state.jobs.length, "open job")} from ${plural(m.companies ?? 0, "company", "companies")} · updated ${age}`;
   el.classList.toggle("warn", hrs >= 36);
   el.title = `Last updated ${when.toLocaleString()}`;
+  const lists = listsUsed(m);
+  const li = $("#lists");
+  li.hidden = !lists.length;
+  $("#lists-used").textContent = lists.map((l) => l.text).join(" · ");
 }
 
 // ---------- Actions ----------

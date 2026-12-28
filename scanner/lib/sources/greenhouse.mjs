@@ -17,7 +17,7 @@ export async function greenhouse(slug, ctx) {
     const job = makeJob({
       source: "gh", board: slug, company, id: j.id, title: j.title, url: j.absolute_url,
       location: [j.location?.name, ...(j.offices || []).map((o) => o.location || o.name)].filter(Boolean).join("; "),
-      postedMs: ts, text: plainText(j.content), knownSponsors: ctx.knownSponsors,
+      postedMs: ts, text: plainText(j.content), recordsFor: ctx.recordsFor,
     });
     if (job) jobs.push(job);
   }

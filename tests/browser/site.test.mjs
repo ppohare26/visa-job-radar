@@ -19,7 +19,8 @@ const J = (id, o) => ({
 });
 const JOBS = [
   J("shopwave:1", { title: "Senior Backend Engineer (Python)", company: "Shopwave", level: "senior", yearsMin: 5, salary: "$150,000 - $190,000", sponsorship: "yes", evidence: "We offer visa sponsorship for this role.", skills: ["Python", "Django", "MySQL", "RabbitMQ", "Redis", "Docker"] }),
-  J("cartly:2", { title: "Backend Developer", company: "Cartly", posted: day(2), sponsorship: "likely", skills: ["Python", "Flask", "FastAPI", "Elasticsearch", "Docker"] }),
+  J("cartly:2", { title: "Backend Developer", company: "Cartly", posted: day(2), sponsorship: "likely", skills: ["Python", "Flask", "FastAPI", "Elasticsearch", "Docker"],
+    records: [{ country: "USA", text: "61 H-1B approvals in FY2023 (USCIS)" }] }),
   J("basketly:3", { title: "Software Engineer, Orders", company: "Basketly", posted: day(3), location: "New York, NY", skills: ["Python", "Django", "AWS", "Kafka"] }),
   J("novisa:4", { title: "Backend Engineer", company: "NoVisa Co", sponsorship: "no", evidence: "We are unable to sponsor visas for this role.", skills: ["Python", "Django", "MySQL"] }),
   J("londonly:5", { title: "Backend Engineer", company: "Londonly", location: "London, UK", countries: ["UK"], posted: day(2), sponsorship: "yes", evidence: "Visa sponsorship is available.", skills: ["Python", "Django", "MySQL"] }),
@@ -29,7 +30,8 @@ const JOBS = [
   J("old:9", { title: "Backend Engineer", company: "Oldco", posted: day(20), skills: ["Python", "Django", "MySQL"] }),
   J("remote:10", { title: "Backend Engineer, Search", company: "Findly", location: "Remote - US", remote: true, sponsorship: "likely", skills: ["Python", "Elasticsearch", "Docker", "Redis"] }),
 ];
-const META = { generatedAt: new Date(Date.now() - 3 * 36e5).toISOString(), jobs: JOBS.length, companies: 10 };
+const META = { generatedAt: new Date(Date.now() - 3 * 36e5).toISOString(), jobs: JOBS.length, companies: 10,
+  sponsorLists: { UK: { status: "ok", period: "24 Dec 2026" }, USA: { status: "ok", period: "FY2023" }, Canada: { status: "stale", period: "2025 Q1" }, Netherlands: { status: "missing" } } };
 
 let browser, srv;
 before(async () => { srv = await startServer(); browser = await chromium.launch(); });
@@ -135,6 +137,17 @@ test("upload → results → track → reload → closed posting stays tracked",
   const detail = await page.textContent("tr.detail");
   assert.match(detail, /We offer visa sponsorship for this role\./);
   assert.match(detail, /Skills 60\/60 · Kind of role 25\/25 · Experience 15\/15/);
+  assert.doesNotMatch(detail, /Official sponsor records/, "no records section when there are none");
+  // A "Likely" job shows the official record behind it, with its date.
+  await page.click('tr.job[data-id="gh:cartly:2"] .toggle');
+  const likely = await page.locator("tr.detail").filter({ hasText: "Official sponsor records" }).innerText();
+  assert.match(likely, /USA: 61 H-1B approvals in FY2023 \(USCIS\)/);
+  assert.match(likely, /official sponsor list of a country the job is in/);
+  assert.match(await page.getAttribute('tr.job[data-id="gh:cartly:2"] .badge', "title"), /USA: 61 H-1B approvals in FY2023/);
+  await page.click('tr.job[data-id="gh:cartly:2"] .toggle');
+  // "How to read this" names the lists used today; stale and missing ones are left out.
+  assert.equal(await page.textContent("#lists-used"), "UK register of licensed sponsors (24 Dec 2026) · USCIS H-1B employer data (FY2023)");
+  assert.equal(await page.isVisible("#lists"), true);
   assert.equal(await page.getAttribute('tr.job[data-id="gh:shopwave:1"] .toggle', "aria-expanded"), "true");
 
   // Track two jobs.
@@ -298,6 +311,7 @@ test("harmful text in job data is shown as plain text and never runs", async () 
       salary: `<a href="javascript:window.__pwned=5">$1</a>`,
       level: `<i onmouseover="window.__pwned=6">x</i>`,
       skills: ["Python", "Django", `<b onmouseover="window.__pwned=7">MySQL</b>`],
+      records: [{ country: `<img src=x onerror="window.__pwned=10">USA`, text: `</li><script>window.__pwned=11</script>H-1B` }],
     }),
     J("evil:2", { title: "Click me", company: "JsLink", url: "javascript:window.__pwned=8" }),
     J("evil:3", { title: "Plain http", company: "OldLink", url: "http://jobs.example/old" }),
@@ -316,6 +330,7 @@ test("harmful text in job data is shown as plain text and never runs", async () 
   await row.locator("select.app").selectOption("Applied");
   await page.click("#tab-mine"); // Details stay open across tabs
   assert.match(await page.textContent("tr.detail"), /<\/blockquote><img src=x onerror="window.__pwned=4">We sponsor visas\./);
+  assert.match(await page.textContent("tr.detail"), /<\/li><script>window.__pwned=11<\/script>H-1B/, "record text is shown as text");
   await page.hover("tr.job .badge");
   await page.click("#tab-matches");
   const injected = await page.$$eval("#jobs img, #jobs script, #jobs svg, #jobs [onerror], #jobs [onload], #jobs [onmouseover], #jobs a[href^='javascript']", (e) => e.length);

@@ -8,7 +8,7 @@ import { FAMILIES } from "./skills.js";
 export const STATUSES = ["Saved", "Applied", "Interviewing", "Offer", "Rejected", "Not interested"];
 export const VISA = {
   yes: { label: "Sponsors", tip: "The posting mentions visa sponsorship or relocation support." },
-  likely: { label: "Likely", tip: "The posting doesn't say, but this company has a record of sponsoring US visas." },
+  likely: { label: "Likely", tip: "The posting doesn't say, but the company is on the official sponsor list of a country the job is in. That's a fact about the company, not a promise for this job." },
   unknown: { label: "Check", tip: "The posting doesn't mention sponsorship. Ask the recruiter." },
   no: { label: "No", tip: "The posting says it won't sponsor visas." },
 };
@@ -61,7 +61,19 @@ export function cleanPrefs(p) {
 }
 
 // A tracked job keeps a copy of the posting, so it stays in "My applications" after the posting closes.
-const SNAPSHOT = ["id", "title", "company", "url", "location", "countries", "remote", "posted", "family", "level", "yearsMin", "skills", "salary", "sponsorship", "evidence"];
+const SNAPSHOT = ["id", "title", "company", "url", "location", "countries", "remote", "posted", "family", "level", "yearsMin", "skills", "salary", "sponsorship", "evidence", "records"];
+
+/** The official sponsor-list facts of a job as one line: "USA: 61 H-1B approvals in FY2023 (USCIS); Canada: …". */
+export const recordsText = (j) => (Array.isArray(j?.records) ? j.records : []).map((r) => `${r.country}: ${r.text}`).join("; ");
+
+// How each official list is named on the page, with its date (from meta.json).
+const LIST_NAMES = { UK: "UK register of licensed sponsors", USA: "USCIS H-1B employer data", Canada: "Canada positive LMIA employers", Netherlands: "Netherlands IND recognised sponsors" };
+/** The official lists used for today's labels: [{ country, text }] for those in date, in a fixed order. */
+export function listsUsed(meta) {
+  const s = meta?.sponsorLists || {};
+  return Object.keys(LIST_NAMES).filter((c) => s[c]?.status === "ok" && s[c].period)
+    .map((c) => ({ country: c, text: `${LIST_NAMES[c]} (${s[c].period})` }));
+}
 export const snapshot = (job) => Object.fromEntries(SNAPSHOT.filter((k) => k in job).map((k) => [k, job[k]]));
 
 export function cleanApps(a) {
@@ -192,12 +204,12 @@ const cell = (v) => {
 };
 
 export function toCSV(rows, apps) {
-  const head = ["Fit", "Score", "Title", "Company", "Location", "Countries", "Remote", "Posted", "Visa", "Visa evidence", "Salary", "Your matching skills", "Skills you don't list", "Application", "Updated", "Link"];
+  const head = ["Fit", "Score", "Title", "Company", "Location", "Countries", "Remote", "Posted", "Visa", "Visa evidence", "Official sponsor records", "Salary", "Your matching skills", "Skills you don't list", "Application", "Updated", "Link"];
   const lines = [head.map(cell).join(",")];
   for (const { job: j, score: s, closed } of rows) {
     const a = apps[j.id];
     lines.push([s.grade, s.total, j.title, j.company, j.location, (j.countries || []).join("; "), j.remote ? "Yes" : "No", j.posted,
-      VISA[j.sponsorship]?.label || "", j.evidence || "", j.salary || "", s.matched.join("; "), s.missing.join("; "),
+      VISA[j.sponsorship]?.label || "", j.evidence || "", recordsText(j), j.salary || "", s.matched.join("; "), s.missing.join("; "),
       a ? a.status + (closed ? " (no longer listed)" : "") : "", a ? a.updated.slice(0, 10) : "", j.url].map(cell).join(","));
   }
   return "\uFEFF" + lines.join("\r\n") + "\r\n"; // BOM so Excel reads accents correctly
@@ -208,7 +220,7 @@ export function aiPrompt(profile, prefs, rows, limit = 25) {
   const fams = profile.families.map((f) => FAMILIES[f] || f).join(", ");
   const where = prefs.countries.length ? ` in ${prefs.countries.join(", ")}` : "";
   const list = top.map(({ job: j, score: s }, i) =>
-    `${i + 1}. ${j.title} at ${j.company} (${j.location}). Posted ${j.posted}. Visa: ${VISA[j.sponsorship]?.label || "?"}${j.evidence ? ` ("${j.evidence}")` : ""}. Fit ${s.grade} (${s.total}/100). Skills the posting mentions: ${(j.skills || []).join(", ") || "none listed"}. ${j.url}`).join("\n");
+    `${i + 1}. ${j.title} at ${j.company} (${j.location}). Posted ${j.posted}. Visa: ${VISA[j.sponsorship]?.label || "?"}${j.evidence ? ` ("${j.evidence}")` : ""}${recordsText(j) ? `. Official records: ${recordsText(j)}` : ""}. Fit ${s.grade} (${s.total}/100). Skills the posting mentions: ${(j.skills || []).join(", ") || "none listed"}. ${j.url}`).join("\n");
   return `I'm looking for a tech job${where} and need visa sponsorship.
 My profile: ${profile.years} years of experience. Kinds of role: ${fams}. Skills: ${profile.skills.join(", ") || "none listed"}.
 
