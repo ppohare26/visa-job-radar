@@ -9,7 +9,7 @@ An array of jobs, newest first. Each job:
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | `<source>:<board>:<posting id>`. Stable from day to day, so the website can remember statuses |
-| `source` | `gh` \| `lv` \| `ab` \| `wd` | Greenhouse, Lever, Ashby or Workday |
+| `source` | `gh` \| `lv` \| `ab` \| `sr` \| `rc` \| `ps` \| `wd` | Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Personio or Workday |
 | `title` | string | Job title as posted |
 | `company` | string | Company name |
 | `url` | string | Link to the posting on the company's own career site |

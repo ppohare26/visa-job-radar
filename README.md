@@ -27,8 +27,9 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 4 | Website: upload, results, tracker | Done |
 | 5 | Daily automatic scan and deploy | Done |
 | 6 | Privacy, security and v1.0 launch | Done: [v1.0](https://github.com/ppohare26/visa-job-radar/releases/tag/v1.0) |
-| 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | In review |
-| 7.2–7.4 | More job boards; pay vs. visa minimum; feeds and share links | Planned |
+| 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | Done |
+| 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder | In review |
+| 7.3–7.4 | Pay vs. visa minimum; feeds and share links | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -43,7 +44,9 @@ node scripts/health.mjs site/data            # is the result good enough to publ
 node scripts/sample-check.mjs site/data 50   # check 50 random postings are still open
 ```
 
-- Greenhouse, Lever and Ashby have public JSON APIs, and each company is read in one request.
+- Greenhouse, Lever, Ashby and Recruitee have public JSON APIs, and each company is read in one request. Personio has a public XML feed, also one request.
+- SmartRecruiters lists postings 100 at a time without their text, so the text is fetched only for tech roles in a target country from the last 30 days, at most 250 per company (`meta.json` lists any company over that under `partial`).
+- Personio gives only a city name for each office. A job in a city the location rules don't know is skipped, never guessed.
 - The visa label comes from the posting's own wording ([rules](docs/data-format.md#sponsorship-labels)).
 - Boards that fail are skipped and listed in `meta.json`. The scan has a 25-minute time budget.
 - **Workday isn't scanned.** Workday career sites, used for example by PayPal, Visa and NVIDIA, refuse most requests from GitHub's servers. The reader is kept in `scanner/lib/sources/workday.mjs` and those companies are listed under `workdayLater` in `companies.json`, in case that changes.
@@ -79,6 +82,22 @@ Find the company's careers page and edit [`scanner/companies.json`](scanner/comp
 | Greenhouse | `boards.greenhouse.io/acme` or `job-boards.greenhouse.io/acme` | `"acme"` to `greenhouse` |
 | Lever | `jobs.lever.co/acme` | `"acme"` to `lever` |
 | Ashby | `jobs.ashbyhq.com/acme` | `"acme"` to `ashby` |
+| SmartRecruiters | `jobs.smartrecruiters.com/Acme` or `careers.smartrecruiters.com/Acme` | `"acme"` to `smartrecruiters` |
+| Recruitee | `acme.recruitee.com` | `"acme"` to `recruitee` |
+| Personio | `acme.jobs.personio.de` or `acme.jobs.personio.com` | `"acme"` to `personio` |
+
+**Or let the company finder look.** It takes employers from the official sponsor lists, guesses their board names, and checks all six services:
+
+```sh
+node scanner/sponsors.mjs .sponsors                              # the lists it reads
+node scripts/find-boards.mjs --us-min 10 --kinds greenhouse --out find-boards.json  # US employers with 10+ H-1B approvals, one service
+node scripts/find-boards.mjs --us-min 100000 --names scanner/finder-names.txt      # only the hand-written list of tech employers
+node scripts/find-boards.mjs --nl --out find-boards-nl.json      # every name on the Netherlands register
+```
+
+**Run it on GitHub, not your own computer.** The services limit how fast one address may check names, and a long run from a home connection gets that connection slowed down for a while. On GitHub: **Actions → Find job boards (by hand) → Run workflow**. Each service runs as its own job, at about 2 checks a second, and its report is saved under the run's **Artifacts** (and shown on the run's summary page). The workflow can only be started by hand, has read-only access, and changes nothing in the repo.
+
+It writes a report (`.json` and a `.md` table) with each board's own company name, a name check (*same*, *different* or *unknown*), and how many jobs the daily scan would keep. **Nothing is added automatically.** A board is added only after a person checks that it belongs to that company: a board name can belong to someone else (in the first run, `oath` on Greenhouse was an animal hospital, not Oath Holdings).
 
 Then run `node scripts/sponsor-review.mjs` on a scan that includes it, and check its line against each government register. If its listed name differs from its board name, or the automatic match is a different company, add it to [`scanner/sponsor-names.json`](scanner/sponsor-names.json).
 

@@ -19,9 +19,10 @@ export function fakeFetch(routes) {
         status,
         headers: { get: (h) => (res?.__headers || {})[h.toLowerCase()] ?? null },
         json: async () => res,
+        text: async () => (typeof res === "string" ? res : JSON.stringify(res)),
       };
     }
-    return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
+    return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}), text: async () => "" };
   };
   return { fetchImpl, calls };
 }
@@ -33,6 +34,7 @@ export function ctxFor(fetchImpl, extra = {}) {
     const client = makeClient({ fetchImpl, sleep: noSleep });
     return {
       getJSON: client.getJSON,
+      getText: client.getText,
       sleep: noSleep,
       nowMs: NOW,
       cutoffMs: daysAgo(30),
