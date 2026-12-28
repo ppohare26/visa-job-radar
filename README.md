@@ -6,12 +6,12 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 
 **Site:** https://ppohare26.github.io/visa-job-radar/ (updated every day at 11:15 UTC)
 
-> **Status: in development.** Stage 6 of 6: launch checks. See the [roadmap](#roadmap).
+> **Status: v1.0 released** (25 Dec 2026). Stage 7 in progress: official sponsor lists. See the [roadmap](#roadmap).
 
-## How it will work
+## How it works
 
 - **Every morning, GitHub Actions reads company career sites.** It uses the public job boards of 164 companies (Greenhouse, Lever and Ashby), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
-- **Each posting is checked for visa wording.** The label is *Sponsors*, *Likely*, *Check* or *No*, and it comes from what the posting itself says.
+- **Each posting is checked for visa wording.** The label is *Sponsors*, *Likely*, *Check* or *No*. It comes from what the posting itself says, and *Likely* means the posting is silent but the company is on the government's official sponsor list for that country (UK, USA, Canada, Netherlands).
 - **You add your resume on the website.** It's read in your browser and **never uploaded**. The site picks out your skills, years and kind of role, which you can edit, and ranks the jobs by fit.
 - **You track your applications** in your own browser.
 
@@ -25,8 +25,10 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 2 | Job scanner (Greenhouse, Lever, Ashby) | Done |
 | 3 | Resume reading and job matching | Done |
 | 4 | Website: upload, results, tracker | Done |
-| 5 | Daily automatic scan and deploy | Done (3 scheduled runs being verified) |
-| 6 | Privacy, security and v1.0 launch | In review |
+| 5 | Daily automatic scan and deploy | Done |
+| 6 | Privacy, security and v1.0 launch | Done: [v1.0](https://github.com/ppohare26/visa-job-radar/releases/tag/v1.0) |
+| 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | In review |
+| 7.2–7.4 | More job boards; pay vs. visa minimum; feeds and share links | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -46,6 +48,28 @@ node scripts/sample-check.mjs site/data 50   # check 50 random postings are stil
 - Boards that fail are skipped and listed in `meta.json`. The scan has a 25-minute time budget.
 - **Workday isn't scanned.** Workday career sites, used for example by PayPal, Visa and NVIDIA, refuse most requests from GitHub's servers. The reader is kept in `scanner/lib/sources/workday.mjs` and those companies are listed under `workdayLater` in `companies.json`, in case that changes.
 
+## Official sponsor lists
+
+`scanner/sponsors.mjs` downloads four free government lists. The daily workflow keeps them in GitHub's cache (they're never committed or published), and the scanner looks each company up on the list of the country the job is in.
+
+| Country | List | Updated | Shown as |
+|---|---|---|---|
+| UK | [Register of licensed sponsors: workers](https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers) (Skilled Worker, Senior or Specialist Worker and Scale-up routes) | Most working days | "Licensed UK sponsor (register of 24 Dec 2026)" |
+| USA | [USCIS H-1B Employer Data Hub](https://www.uscis.gov/archive/h-1b-employer-data-hub-files) files | Yearly | "61 H-1B approvals in FY2023 (USCIS)" |
+| Canada | [Employers issued a positive LMIA](https://open.canada.ca/data/en/dataset/90fed587-1364-4f33-a9ee-208181dc0b97) | Quarterly | "Positive LMIA in 2026 Q2 (ESDC)" |
+| Netherlands | [IND public register of recognised sponsors: work](https://ind.nl/en/public-register-recognised-sponsors/public-register-work) | Monthly | "IND recognised sponsor (register of 1 Dec 2026)" |
+
+```sh
+node scanner/sponsors.mjs .sponsors                     # download the lists
+SPONSORS_DIR=.sponsors node scanner/scan.mjs fresh      # scan with them
+node scripts/sponsor-review.mjs fresh/jobs.json .sponsors   # check every company match by hand
+```
+
+- **US data is from FY2023.** USCIS publishes newer years only inside an interactive dashboard, so the newest downloadable file is used and its year is always shown. Newer files are picked up automatically if USCIS publishes them.
+- **Matching is exact** after removing legal forms ("Ltd", "Inc.", "B.V."…) and punctuation, and it reads trading names ("Roofoods Ltd t/a Deliveroo"). It never guesses from a partial name. Companies listed under another name (for example "Datadog Ireland Limited" in the UK), or whose exact name belongs to a different company, are set by hand in [`scanner/sponsor-names.json`](scanner/sponsor-names.json).
+- **If a government site is down,** the last good copy is kept. A copy older than its limit (UK 21 days, Netherlands 75 days, Canada 400 days) is no longer used, and `meta.json` says so.
+- **The posting's own words always win.** A company on a list whose posting says it won't sponsor is still labelled *No*.
+
 ### Add a company
 
 Find the company's careers page and edit [`scanner/companies.json`](scanner/companies.json):
@@ -55,6 +79,8 @@ Find the company's careers page and edit [`scanner/companies.json`](scanner/comp
 | Greenhouse | `boards.greenhouse.io/acme` or `job-boards.greenhouse.io/acme` | `"acme"` to `greenhouse` |
 | Lever | `jobs.lever.co/acme` | `"acme"` to `lever` |
 | Ashby | `jobs.ashbyhq.com/acme` | `"acme"` to `ashby` |
+
+Then run `node scripts/sponsor-review.mjs` on a scan that includes it, and check its line against each government register. If its listed name differs from its board name, or the automatic match is a different company, add it to [`scanner/sponsor-names.json`](scanner/sponsor-names.json).
 
 ## Matching
 

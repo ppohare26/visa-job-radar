@@ -67,17 +67,17 @@ function firstMatch(text, patterns) {
 /**
  * What the posting says about visa sponsorship.
  * @returns {{sponsorship: "yes"|"no"|"likely"|"unknown", evidence: string}}
- *   "likely" only when the posting is silent, the job is in the USA, and the company is on the
- *   curated list of companies with a public record of sponsoring US work visas.
+ *   "likely" only when the posting is silent and the company is on the official sponsor list of a
+ *   country the job is in (scanner/lib/sponsors). The posting's own words always come first.
  */
-export function sponsorship(text, { knownSponsor = false, inUSA = false } = {}) {
+export function sponsorship(text, { onOfficialList = false } = {}) {
   // Sentences about export-control licences ("…without sponsorship for an export license") are not about visas.
   const t = (text || "").replace(/[^.]*\bexport licen[cs]e[^.]*\.?/gi, " ");
   const no = firstMatch(t, NO_SPONSOR);
   if (no) return { sponsorship: "no", evidence: snippet(t, no.index, no[0].length) };
   const yes = firstMatch(t, YES_SPONSOR);
   if (yes) return { sponsorship: "yes", evidence: snippet(t, yes.index, yes[0].length) };
-  return { sponsorship: knownSponsor && inUSA ? "likely" : "unknown", evidence: "" };
+  return { sponsorship: onOfficialList ? "likely" : "unknown", evidence: "" };
 }
 
 // ---------- Years of experience the posting asks for ----------
