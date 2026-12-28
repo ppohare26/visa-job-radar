@@ -38,7 +38,7 @@ before(async () => { srv = await startServer(); browser = await chromium.launch(
 after(async () => { await browser?.close(); srv?.server.close(); });
 
 /** A fresh visitor (empty storage unless `storage` is passed), with the job data served from the fixture. */
-async function visit({ jobs = JOBS, meta = META, viewport, colorScheme = "light", context } = {}) {
+async function visit({ jobs = JOBS, meta = META, rules, viewport, colorScheme = "light", context } = {}) {
   const ctx = context || await browser.newContext({ viewport: viewport || { width: 1280, height: 900 }, colorScheme });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: srv.origin });
   const page = await ctx.newPage();
@@ -49,6 +49,7 @@ async function visit({ jobs = JOBS, meta = META, viewport, colorScheme = "light"
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => (window.__csp ||= []).push(`${e.violatedDirective} ${e.blockedURI}`)));
   await page.route("**/site/data/jobs.json", (r) => (jobs ? r.fulfill({ json: jobs }) : r.fulfill({ status: 404, body: "not found" })));
   await page.route("**/site/data/meta.json", (r) => (meta ? r.fulfill({ json: meta }) : r.fulfill({ status: 404, body: "" })));
+  if (rules) await page.route("**/site/visa-rules.json", (r) => (typeof rules === "string" ? r.fulfill({ body: rules, contentType: "application/json" }) : r.fulfill({ json: rules })));
   await page.goto(`${srv.origin}/site/index.html`);
   await page.waitForSelector("body[data-ready=true]");
   return { ctx, page, seen };
@@ -297,6 +298,81 @@ test("keyboard: tabs move with arrow keys; Forget clears everything", async () =
   assert.match(await page.textContent("#empty"), /Add your resume/);
   await clean(page, seen);
   await ctx.close();
+});
+
+test("Details: pay vs. visa minimum, with sources, dates and the not-advice line", async () => {
+  // The real rules file is served with the site.
+  const real = await (await fetch(`${srv.origin}/site/visa-rules.json`)).json();
+  assert.ok(real.rules.length >= 6);
+  // The page compares with today's date, so the fixture moves the dates to be valid today.
+  const fresh = { ...real, rules: real.rules.map((r) => ({ ...r, checked: day(1), ...(r.validUntil ? { validFrom: day(30), validUntil: day(-30) } : {}) })) };
+  const old = real.rules.find((r) => r.country === "France");
+  const rules = { ...fresh, rules: [...fresh.rules.filter((r) => r.country !== "France"), { ...old, checked: day(500) }] };
+  const pay = [
+    J("ukpay:11", { title: "Backend Engineer", company: "Payly", location: "London, UK", countries: ["UK"], salary: "£50,000 - £60,000", skills: ["Python", "Django", "MySQL"] }),
+    J("ukusd:12", { title: "Backend Engineer", company: "Dollarco", location: "London, UK", countries: ["UK"], salary: "$150,000 - $200,000", skills: ["Python", "Django", "MySQL"] }),
+    J("nlpay:13", { title: "Backend Engineer", company: "Amsterly", location: "Amsterdam, Netherlands", countries: ["Netherlands"], salary: "€60,000 - €65,000", skills: ["Python", "Django", "MySQL"] }),
+    J("frpay:14", { title: "Backend Engineer", company: "Parisly", location: "Paris, France", countries: ["France"], salary: "€70,000", skills: ["Python", "Django", "MySQL"] }),
+    J("hourly:15", { title: "Backend Engineer", company: "Hourly", location: "London, UK", countries: ["UK"], salary: "£50 - £70 per hour", skills: ["Python", "Django", "MySQL"] }),
+  ];
+  const { ctx, page, seen } = await visit({ jobs: [...JOBS, ...pay], rules });
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  for (const c of ["UK", "Netherlands", "France"]) await page.check(`#countries input[value=${c}]`);
+  const details = async (id) => {
+    await page.click(`tr.job[data-id="gh:${id}"] .toggle`);
+    const text = await page.locator(`tr.job[data-id="gh:${id}"] + tr.detail`).innerText();
+    await page.click(`tr.job[data-id="gh:${id}"] .toggle`);
+    return text;
+  };
+
+  const uk = await details("ukpay:11");
+  assert.match(uk, /Pay vs\. visa minimum/);
+  assert.match(uk, /UK, Skilled Worker visa:\s+Meets the minimum for most Skilled Worker jobs \(£41,700 a year\)\./);
+  assert.match(uk, /Source: www\.gov\.uk, checked /);
+  assert.match(uk, /A guide, not immigration advice/);
+  await page.click('tr.job[data-id="gh:ukpay:11"] .toggle');
+  assert.equal(await page.getAttribute('tr.detail a[href^="https://www.gov.uk"]', "rel"), "noopener noreferrer");
+  await axe(page, "pay check in Details");
+  await page.click('tr.job[data-id="gh:nlpay:13"] .toggle'); // meets and below side by side
+  await page.emulateMedia({ colorScheme: "dark" });
+  await axe(page, "pay check in Details, dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.click('tr.job[data-id="gh:nlpay:13"] .toggle');
+  await page.click('tr.job[data-id="gh:ukpay:11"] .toggle');
+
+  assert.match(await details("ukusd:12"), /The pay is in USD and this minimum is in GBP, so they aren't compared\./);
+  assert.match(await details("hourly:15"), /Hourly pay isn't compared with a yearly minimum\./);
+  const nl = await details("nlpay:13");
+  assert.match(nl, /Below the minimum for highly skilled migrants aged 30 or older, and the EU Blue Card \(€71,304 a year\)\./);
+  assert.match(nl, /Meets the minimum for highly skilled migrants under 30 \(€52,284 a year\)\./);
+  assert.match(nl, /Source: ind\.nl/);
+  assert.equal((nl.match(/Source:/g) || []).length, 1, "one source line for the four Dutch minimums");
+  const fr = await details("frpay:14");
+  assert.match(fr, /may be out of date: see the official page/, "an old amount gives a warning, not an answer");
+  assert.doesNotMatch(fr, /Meets|Below/);
+  // No pay, or a country without amounts: no pay-check section.
+  assert.doesNotMatch(await details("londonly:5"), /Pay vs\. visa minimum/);
+  await clean(page, seen);
+  await ctx.close();
+});
+
+test("Details: a broken or missing rules file shows no pay check and breaks nothing", async () => {
+  const pay = J("ukpay:11", { company: "Payly", location: "London, UK", countries: ["UK"], salary: "£50,000 - £60,000", skills: ["Python", "Django", "MySQL"] });
+  const evil = { maxAgeDays: 400, rules: [{ country: "UK", scheme: "<img src=x onerror=window.__pwned=1>", name: "x", currency: "GBP", perYear: 1,
+    note: "<script>window.__pwned=2</script>", source: "https://www.gov.uk/x", checked: new Date().toISOString().slice(0, 10) },
+  { country: "UK", scheme: "s", name: "y", currency: "GBP", perYear: 1, note: "n", source: "javascript:window.__pwned=3", checked: "2026-12-01" }] };
+  for (const rules of [evil, "{not json"]) {
+    const { ctx, page, seen } = await visit({ jobs: [pay], rules });
+    await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+    await page.check("#countries input[value=UK]");
+    await page.click('tr.job[data-id="gh:ukpay:11"] .toggle');
+    const d = await page.locator("tr.detail").innerText();
+    if (typeof rules === "string") assert.doesNotMatch(d, /Pay vs\. visa minimum/);
+    else { assert.match(d, /<img src=x onerror=window\.__pwned=1>/, "shown as text"); assert.equal(await page.$$eval("tr.detail a", (a) => a.filter((x) => x.href.startsWith("javascript")).length), 0); }
+    assert.equal(await page.evaluate(() => window.__pwned), undefined);
+    await clean(page, seen);
+    await ctx.close();
+  }
 });
 
 test("harmful text in job data is shown as plain text and never runs", async () => {

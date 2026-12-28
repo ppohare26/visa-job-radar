@@ -1,0 +1,74 @@
+{
+  "_about": "Visa salary minimums used by the site (Stage 7.3). Every amount is copied by hand from the official page in 'source' on the date in 'checked'. An amount past 'validUntil', or checked more than maxAgeDays ago, is shown as out of date instead of being compared. To add a country: copy an entry, fill every field from the country's own government page, and run npm test. This is a guide, not immigration advice: the exact minimum can depend on the occupation, age and other conditions.",
+  "maxAgeDays": 400,
+  "rules": [
+    {
+      "country": "UK",
+      "scheme": "Skilled Worker visa",
+      "name": "most Skilled Worker jobs",
+      "currency": "GBP",
+      "perYear": 41700,
+      "note": "The usual minimum is £41,700 a year or the going rate for your job, whichever is higher. Some cases (for example new entrants, some PhD and shortage jobs) allow £33,400.",
+      "source": "https://www.gov.uk/skilled-worker-visa/your-job",
+      "checked": "2026-12-28"
+    },
+    {
+      "country": "Netherlands",
+      "scheme": "Highly skilled migrant and EU Blue Card",
+      "name": "highly skilled migrants aged 30 or older, and the EU Blue Card",
+      "currency": "EUR",
+      "perMonth": 5942,
+      "note": "Amounts are gross per month without the 8% holiday allowance, shown here × 12. A yearly salary in a posting may include holiday allowance.",
+      "source": "https://ind.nl/en/required-amounts-income-requirements",
+      "checked": "2026-12-28",
+      "validFrom": "2026-01-01",
+      "validUntil": "2026-12-31"
+    },
+    {
+      "country": "Netherlands",
+      "scheme": "Highly skilled migrant and EU Blue Card",
+      "name": "highly skilled migrants under 30",
+      "currency": "EUR",
+      "perMonth": 4357,
+      "note": "Amounts are gross per month without the 8% holiday allowance, shown here × 12. A yearly salary in a posting may include holiday allowance.",
+      "source": "https://ind.nl/en/required-amounts-income-requirements",
+      "checked": "2026-12-28",
+      "validFrom": "2026-01-01",
+      "validUntil": "2026-12-31"
+    },
+    {
+      "country": "Netherlands",
+      "scheme": "Highly skilled migrant and EU Blue Card",
+      "name": "the EU Blue Card within 3 years of graduating",
+      "currency": "EUR",
+      "perMonth": 4754,
+      "note": "Amounts are gross per month without the 8% holiday allowance, shown here × 12. A yearly salary in a posting may include holiday allowance.",
+      "source": "https://ind.nl/en/required-amounts-income-requirements",
+      "checked": "2026-12-28",
+      "validFrom": "2026-01-01",
+      "validUntil": "2026-12-31"
+    },
+    {
+      "country": "Netherlands",
+      "scheme": "Highly skilled migrant and EU Blue Card",
+      "name": "highly skilled migrants within 3 years of graduating",
+      "currency": "EUR",
+      "perMonth": 3122,
+      "note": "Amounts are gross per month without the 8% holiday allowance, shown here × 12. A yearly salary in a posting may include holiday allowance.",
+      "source": "https://ind.nl/en/required-amounts-income-requirements",
+      "checked": "2026-12-28",
+      "validFrom": "2026-01-01",
+      "validUntil": "2026-12-31"
+    },
+    {
+      "country": "France",
+      "scheme": "EU Blue Card (passeport talent – carte bleue européenne)",
+      "name": "the EU Blue Card",
+      "currency": "EUR",
+      "perYear": 59373,
+      "note": "1.5 times the reference average gross annual salary (€39,582, set by the decree of 21 August 2025). The official page was itself verified on 21 December 2026.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16922",
+      "checked": "2026-12-28"
+    }
+  ]
+}

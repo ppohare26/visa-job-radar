@@ -13,6 +13,7 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 - **Every morning, GitHub Actions reads company career sites.** It uses the public job boards of 279 companies (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Personio), not aggregators. Links go to the real posting, and closed jobs drop off the next day.
 - **Each posting is checked for visa wording.** The label is *Sponsors*, *Likely*, *Check* or *No*. It comes from what the posting itself says, and *Likely* means the posting is silent but the company is on the government's official sponsor list for that country (UK, USA, Canada, Netherlands).
 - **You add your resume on the website.** It's read in your browser and **never uploaded**. The site picks out your skills, years and kind of role, which you can edit, and ranks the jobs by fit.
+- **Pay is compared with the visa salary minimum** where a posting lists yearly pay: UK Skilled Worker, Netherlands highly skilled migrant and EU Blue Card, and France EU Blue Card. Every amount links to the official page it came from.
 - **You track your applications** in your own browser.
 
 **It costs $0 to run:** GitHub Actions and Pages are free for public repos, the job boards' APIs are public, and no paid AI is used.
@@ -28,8 +29,9 @@ A free website that shows freshly posted tech jobs in the USA, Canada, the UK an
 | 5 | Daily automatic scan and deploy | Done |
 | 6 | Privacy, security and v1.0 launch | Done: [v1.0](https://github.com/ppohare26/visa-job-radar/releases/tag/v1.0) |
 | 7.1 | Official sponsor lists (UK, USA, Canada, Netherlands) | Done |
-| 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder: 279 boards, about 2,200 jobs | In review |
-| 7.3–7.4 | Pay vs. visa minimum; feeds and share links | Planned |
+| 7.2 | More job boards (SmartRecruiters, Recruitee, Personio) and a company finder: 279 boards, about 2,200 jobs | Done |
+| 7.3 | Pay vs. visa minimum (UK, Netherlands, France) | In review |
+| 7.4 | Feeds and share links | Planned |
 
 Each stage is built in its own pull request and comes with a QA report in [`docs/qa/`](docs/qa/).
 
@@ -139,10 +141,28 @@ GitHub pauses scheduled workflows in public repos after 60 days without activity
 - **Resume:** choose or drop a PDF, Word or text file, or paste the text. The profile it finds (skills, years, kinds of role) can be edited and is used straight away.
 - **Choices:** countries, a visa filter (hide *No* by default), how recent, minimum fit, remote only, hide internships and manager roles, and a search box.
 - **Results:** best fit first. **Details** on each job shows the score breakdown, the skills you have and don't, and the sentence that decided the visa label.
+- **Pay vs. visa minimum** (in Details): see below.
 - **My applications:** set a status (Saved, Applied, Interviewing, Offer, Rejected, Not interested) and a note. Tracked jobs stay even after the posting closes.
 - **Download CSV** and **Copy for an AI chat** (your profile and the jobs shown, ready to paste into any AI chat; the resume text isn't included).
 - Works on phones, follows the device's dark mode (or pick a theme), and passes automated accessibility checks (axe-core).
 - **Privacy:** the page loads nothing from other sites (its Content-Security-Policy only allows this site). The resume text is never stored; the profile, choices and applications are saved in your browser's localStorage only, and *Forget everything on this device* clears them.
+
+## Pay vs. visa minimum
+
+Where a posting lists pay, Details says whether it **meets** or is **below** the main salary minimum for a work visa in the country of the job, or that it **depends on the offer** when the range spans the minimum. The code is [`site/pay-check.js`](site/pay-check.js); the amounts are in [`site/visa-rules.json`](site/visa-rules.json).
+
+| Country | Minimum | Official source |
+|---|---|---|
+| UK | Skilled Worker: £41,700 a year (or the going rate for the job, if higher) | [gov.uk](https://www.gov.uk/skilled-worker-visa/your-job) |
+| Netherlands | Highly skilled migrant and EU Blue Card: €5,942 a month (30 or older, and Blue Card), €4,357 (under 30), €4,754 (Blue Card within 3 years of graduating), €3,122 (highly skilled migrant within 3 years of graduating). Valid for 2026. | [ind.nl](https://ind.nl/en/required-amounts-income-requirements) |
+| France | EU Blue Card: €59,373 a year | [service-public.gouv.fr](https://www.service-public.gouv.fr/particuliers/vosdroits/F16922) |
+
+- **Only the same currency, and only per year.** Monthly pay is multiplied by 12. Hourly pay, pay in another currency (for example dollars for a London job) and pay that can't be read are not compared, and Details says why. Nothing is converted.
+- **Old amounts aren't used.** An amount past its `validUntil` date, or checked more than 400 days ago, shows a warning and a link to the official page instead of an answer.
+- **Other countries show nothing** until their amount is added from the government's own page. Other EU Blue Card countries aren't included yet because their official pages couldn't be checked.
+- **This is a guide, not immigration advice.** The real minimum can depend on the occupation's going rate, your age, your degree and other conditions. Posted pay can include bonus (for example *OTE*) or holiday allowance.
+
+**Keeping it up to date (by hand, no schedule):** each January, check the Netherlands amounts on the IND page and update `validFrom`, `validUntil`, `checked` and the amounts. When any government changes its minimum, update that entry. To add a country, copy an entry, fill every field from the government's own page, add the government's domain to the list in [`tests/pay-check.test.mjs`](tests/pay-check.test.mjs), and run `npm test`.
 
 ## Privacy and security
 

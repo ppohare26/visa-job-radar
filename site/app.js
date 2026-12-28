@@ -4,6 +4,7 @@
 import { SKILLS, FAMILIES, findSkills } from "./skills.js";
 import { profileFromText, rankJobs, scoreJob } from "./match.js";
 import { readResumeFile } from "./resume-file.js";
+import { payChecks } from "./pay-check.js";
 import {
   STATUSES, VISA, VISA_FILTERS, AGES, loadState, saveState, countryCounts, filterRanked, emptyHint,
   setStatus, trackedRows, toCSV, aiPrompt, postedLabel, tidyLocation, recordsText, listsUsed,
@@ -22,6 +23,7 @@ const state = {
   jobs: [],
   byId: new Map(),
   meta: null,
+  rules: null, // visa-rules.json: salary minimums for the pay check in Details
   loaded: false,
   loadError: "",
   ranked: [],
@@ -113,6 +115,30 @@ function recordsHTML(j) {
   return `<p class="records-h"><b>Official sponsor records</b></p><ul class="records">${recs.map((r) => `<li><b>${esc(r.country)}:</b> ${esc(r.text)}</li>`).join("")}</ul>`;
 }
 
+const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// Pay vs. visa minimum: one line per minimum for each country of the job that has rules, then where
+// each amount comes from. A country where nothing could be compared gets a single line saying why.
+function payHTML(j) {
+  const checks = payChecks(j, state.rules);
+  if (!checks.length) return "";
+  const byCountry = new Map();
+  for (const c of checks) byCountry.set(c.country, [...(byCountry.get(c.country) || []), c]);
+  const items = [...byCountry].map(([country, cs]) => {
+    const same = cs.every((c) => c.result === cs[0].result && c.text === cs[0].text);
+    const lines = same && cs.length > 1 && (cs[0].result === "not-compared" || cs[0].result === "stale")
+      ? [`<span class="pay-${cs[0].result}">${esc(cs[0].text)}</span>`]
+      : cs.map((c) => `<span class="pay-${c.result}">${esc(c.text)}</span>`);
+    const sources = [...new Map(cs.map((c) => [c.source, c])).values()]
+      .map((c) => `<a href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">${esc(new URL(c.source).hostname)}</a>, checked ${esc(dayLabel(c.checked))}`).join("; ");
+    const notes = [...new Set(cs.map((c) => c.note).filter(Boolean))].map(esc).join(" ");
+    return `<li><b>${esc(country)}, ${esc(cs[0].scheme)}:</b><br>${lines.join("<br>")}
+      <br><span class="muted small">${notes ? `${notes} ` : ""}Source: ${sources}.</span></li>`;
+  });
+  return `<p class="records-h"><b>Pay vs. visa minimum</b></p><ul class="records pay">${items.join("")}</ul>
+    <p class="muted small">A guide, not immigration advice: the real minimum can depend on the job, your age and other conditions. Check the official page.</p>`;
+}
+
 function detailHTML({ job: j, score: s, closed }, id) {
   const v = VISA[j.sponsorship] || VISA.unknown;
   const ask = [j.yearsMin != null ? `${j.yearsMin}+ years` : null, j.level && j.level !== "mid" ? `${j.level} level` : null].filter(Boolean).join(", ");
@@ -123,7 +149,8 @@ function detailHTML({ job: j, score: s, closed }, id) {
       <p><b>You have:</b> ${s.matched.length ? esc(s.matched.join(", ")) : "none of the skills it mentions"}</p>
       ${s.missing.length ? `<p><b>It also mentions:</b> ${esc(s.missing.join(", "))}</p>` : ""}
       ${ask ? `<p><b>Asks for:</b> ${esc(ask)}</p>` : ""}
-      ${j.salary ? `<p><b>Pay:</b> ${esc(j.salary)}</p>` : ""}</div>
+      ${j.salary ? `<p><b>Pay:</b> ${esc(j.salary)}</p>` : ""}
+      ${payHTML(j)}</div>
     <div><h3>Visa: ${esc(v.label)}</h3><p>${esc(v.tip)}</p>
       ${j.evidence ? `<blockquote>“${esc(j.evidence)}”</blockquote>` : ""}
       ${recordsHTML(j)}
@@ -405,6 +432,7 @@ async function load() {
     state.jobs = jobs.filter((j) => j && typeof j.id === "string" && typeof j.title === "string" && /^https:\/\//.test(j.url || ""));
     state.byId = new Map(state.jobs.map((j) => [j.id, j]));
     state.meta = await fetch("data/meta.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    state.rules = await fetch("visa-rules.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     state.loaded = true;
     // Forget hidden jobs that are no longer listed, so storage doesn't grow forever.
     const stillListed = [...state.hidden].filter((id) => state.byId.has(id));
