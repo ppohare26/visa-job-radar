@@ -214,3 +214,10 @@ dialog textarea { width: 100%; margin: 10px 0 14px; font-size: 13px; }
 .prose h2 { font-size: 19px; margin: 28px 0 8px; }
 .prose p, .prose li { color: var(--ink-2); }
 .prose b, .prose strong { color: var(--ink); }
+
+/* Pay vs. visa minimum (Details). The words say the result; the colour only repeats it. */
+.detail-in ul.pay li { margin: 4px 0 8px; }
+.pay-meets { color: var(--good); font-weight: 500; }
+.pay-below { color: var(--bad); font-weight: 500; }
+.pay-depends, .pay-stale { color: var(--warn); font-weight: 500; }
+.pay-not-compared { color: var(--ink-2); }

@@ -36,6 +36,24 @@ An array of jobs, newest first. Each job:
 | `likely` | The posting says neither, and the company is on the official sponsor list of a country the job is in (see `records` and [the lists](../README.md#official-sponsor-lists)). It's about the company, not a promise for this job |
 | `unknown` | The posting says neither. Ask the recruiter |
 
+## `site/visa-rules.json`
+
+Salary minimums for the pay check in Details (Stage 7.3). It isn't made by the scan: each entry is copied by hand from an official page.
+
+| Field | |
+|---|---|
+| `maxAgeDays` | An amount checked longer ago than this shows a warning instead of an answer (400). |
+| `rules[].country` | As in `jobs.json` `countries` (`UK`, `Netherlands`, `France`). |
+| `rules[].scheme`, `name` | The visa, and which minimum (for example `highly skilled migrants under 30`). |
+| `rules[].currency` | ISO code. Pay is compared only in the same currency. |
+| `rules[].perYear` or `perMonth` | The gross amount, exactly one of the two; monthly is × 12. |
+| `rules[].note` | What the amount covers, shown under the result. |
+| `rules[].source` | The official page (`https`, a government domain). |
+| `rules[].checked` | The date the amount was copied from the page (YYYY-MM-DD). |
+| `rules[].validFrom`, `validUntil` | Optional: the period the amount applies to. |
+
+An entry with a missing or malformed field is ignored by the page.
+
 ## `meta.json`
 
 The health of the run: `generatedAt`, `jobs`, `companies`, `boards`, `boardsFailed`, `failedShare`, `seconds`, `requests`, counts `bySponsorship` / `byCountry` / `bySource` / `withRecords` (jobs with an official record, by country), `sponsorLists` (each list's `status`: `ok`, `stale`, `missing` or `unreadable`, with its `period` and number of names), and lists of `failures`, `partial` boards and the `slowest` boards.
