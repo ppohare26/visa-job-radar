@@ -7,7 +7,7 @@ import { readResumeFile } from "./resume-file.js";
 import { payChecks } from "./pay-check.js";
 import {
   STATUSES, VISA, VISA_FILTERS, AGES, loadState, saveState, countryCounts, filterRanked, emptyHint,
-  setStatus, trackedRows, toCSV, aiPrompt, postedLabel, tidyLocation, recordsText, listsUsed,
+  setStatus, trackedRows, toCSV, aiPrompt, postedLabel, tidyLocation, recordsText, listsUsed, shareHash, readShareHash,
 } from "./app-core.js";
 
 const PAGE = 50;
@@ -251,16 +251,45 @@ function downloadCSV() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function copyPrompt() {
-  const text = aiPrompt(state.profile, state.prefs, state.rows);
+async function copyText(text, done, title, hint) {
   try {
     await navigator.clipboard.writeText(text);
-    toast("Copied. Paste it into any AI chat for a second opinion.");
+    toast(done);
   } catch {
+    $("#copy-title").textContent = title;
+    $("#copy-hint").textContent = hint;
     $("#copy-text").value = text;
     $("#copy-dialog").showModal();
     $("#copy-text").select();
   }
+}
+
+const copyPrompt = () => copyText(aiPrompt(state.profile, state.prefs, state.rows), "Copied. Paste it into any AI chat for a second opinion.",
+  "Copy this text", "Your browser didn't allow copying automatically. Select all the text below, copy it, and paste it into any AI chat.");
+
+// The link holds the filters, plus the profile's skills, years and kinds of role only if the box is ticked.
+function shareLink() {
+  return `${location.origin}${location.pathname}${shareHash(state.prefs, state.profile, $("#share-skills").checked && state.hasProfile)}`;
+}
+const copyLink = () => copyText(shareLink(), $("#share-skills").checked ? "Link copied, with your skills. It never includes your resume." : "Link copied. It has your countries and filters, not your skills.",
+  "Copy this link", "Your browser didn't allow copying automatically. Select the link below and copy it.");
+
+// Opening a shared link: its filters replace the saved ones. Its profile is used only if this browser has
+// none yet, so a link never overwrites someone's own profile. The "#…" is then removed from the address.
+function openShared() {
+  const shared = readShareHash(location.hash);
+  if (!shared) return false;
+  state.prefs = shared.prefs;
+  let msg = "Opened a shared search: its countries and filters are set.";
+  if (shared.profile && !state.hasProfile) {
+    state.profile = shared.profile;
+    state.hasProfile = true;
+    msg = "Opened a shared search, with its skills. Add your own resume to see your own fit.";
+  } else if (shared.profile) msg += " It had skills too, but your own profile was kept.";
+  persist();
+  history.replaceState(null, "", location.pathname + location.search);
+  toast(msg);
+  return true;
 }
 
 function setTab(tab, focus = false) {
@@ -405,6 +434,16 @@ function wire() {
   $("#unhide").addEventListener("click", () => { state.hidden.clear(); persist(); render(); toast("Hidden jobs are back."); });
   $("#csv").addEventListener("click", downloadCSV);
   $("#prompt").addEventListener("click", copyPrompt);
+  $("#share").addEventListener("click", copyLink);
+  // A shared link opened in a tab that already shows the site changes only the "#…", with no reload.
+  window.addEventListener("hashchange", () => {
+    if (!openShared()) return;
+    state.shown = PAGE;
+    rerank();
+    renderProfile();
+    renderPrefs();
+    render();
+  });
   $("#copy-close").addEventListener("click", () => $("#copy-dialog").close());
 
   // Theme and privacy
@@ -447,6 +486,7 @@ async function load() {
   document.body.dataset.ready = "true";
 }
 
+openShared();
 wire();
 renderProfile();
 renderPrefs();

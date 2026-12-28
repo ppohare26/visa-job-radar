@@ -3,7 +3,7 @@
 // Nothing here sends data anywhere. The resume text itself is never stored, only the profile
 // (skills, years, kinds of role) that the visitor can see and edit.
 
-import { FAMILIES } from "./skills.js";
+import { FAMILIES, SKILLS } from "./skills.js";
 
 export const STATUSES = ["Saved", "Applied", "Interviewing", "Offer", "Rejected", "Not interested"];
 export const VISA = {
@@ -227,4 +227,63 @@ My profile: ${profile.years} years of experience. Kinds of role: ${fams}. Skills
 Below are ${top.length} recently posted jobs from company career sites, ranked by a simple keyword match. For each one, tell me whether it's worth applying, what from my background to emphasise, and what to check about visa sponsorship. Then pick my top 5 and explain why.
 
 ${list}`;
+}
+
+// ---------- Share links (Stage 7.4) ----------
+// A search is shared as the part of the link after "#", which browsers never send to the server.
+// It holds the filters; the profile only if the visitor ticks the box, and then only the skill names from
+// our own list, the years and the kinds of role. Never the resume text, notes or tracked jobs.
+//   #c=UK,Netherlands&v=likely&a=7&f=B&r=0&l=1&q=payments[&s=Go,Kafka&y=6&k=backend,data&m=0]
+const SKILL_NAMES = new Set(SKILLS.map(([n]) => n));
+const SEP = "|"; // no skill name or country contains it (C# and others have no "|")
+const MAX_LIST = 40;
+
+export function shareHash(prefs, profile, withProfile = false) {
+  const p = cleanPrefs(prefs);
+  const h = new URLSearchParams();
+  h.set("c", p.countries.slice(0, MAX_LIST).join(SEP));
+  h.set("v", p.visa);
+  h.set("a", String(p.age));
+  h.set("f", p.fit);
+  h.set("r", p.remoteOnly ? "1" : "0");
+  h.set("l", p.hideLevels ? "1" : "0");
+  if (p.q.trim()) h.set("q", p.q.trim());
+  if (withProfile && profile) {
+    const pr = cleanProfile(profile);
+    h.set("s", pr.skills.filter((x) => SKILL_NAMES.has(x)).slice(0, MAX_LIST * 2).join(SEP));
+    h.set("y", String(pr.years));
+    h.set("k", pr.families.join(SEP));
+    h.set("m", pr.manages ? "1" : "0");
+  }
+  return `#${h.toString()}`;
+}
+
+/**
+ * Reads a shared link's "#…". @returns {{ prefs, profile|null }} or null when it isn't a shared search.
+ * Everything is checked: unknown values fall back to the defaults, unknown skills are dropped.
+ */
+export function readShareHash(hash) {
+  const raw = String(hash || "").replace(/^#/, "");
+  if (!raw || raw.length > 4000) return null;
+  let h;
+  try { h = new URLSearchParams(raw); } catch { return null; }
+  if (!h.has("c") && !h.has("v") && !h.has("f")) return null;
+  const list = (k) => (h.get(k) || "").split(SEP).map((x) => x.trim()).filter(Boolean).slice(0, MAX_LIST * 2);
+  const prefs = cleanPrefs({
+    countries: h.has("c") ? list("c").filter((c) => /^[\p{L} ().'-]{2,40}$/u.test(c)).slice(0, MAX_LIST) : undefined,
+    visa: h.get("v") ?? undefined,
+    age: h.get("a") ?? undefined,
+    fit: h.get("f") ?? undefined,
+    remoteOnly: h.get("r") === "1",
+    hideLevels: h.get("l") !== "0",
+    q: h.get("q") || "",
+  });
+  if (!h.has("s")) return { prefs, profile: null };
+  const profile = cleanProfile({
+    skills: list("s").filter((x) => SKILL_NAMES.has(x)),
+    years: Number(h.get("y")),
+    families: list("k"),
+    manages: h.get("m") === "1",
+  });
+  return { prefs, profile };
 }

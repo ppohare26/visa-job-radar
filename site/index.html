@@ -134,6 +134,9 @@
           <button class="btn ghost" id="unhide" type="button" hidden>Unhide</button>
           <button class="btn ghost" id="csv" type="button">Download CSV</button>
           <button class="btn ghost" id="prompt" type="button" title="Copies your profile and these jobs, so any AI chat can give you a second opinion">Copy for an AI chat</button>
+          <button class="btn ghost" id="share" type="button" title="Copies a link that opens this site with the same countries and filters">Copy link to this search</button>
+          <label class="check small"><input type="checkbox" id="share-skills"> Include my skills in the link</label>
+          <a class="btn ghost" id="feeds" href="feeds/" title="Free RSS feeds of new jobs by country and kind of role">Feeds</a>
         </div>
       </div>
       <div class="table-wrap">
@@ -157,6 +160,7 @@
       <li><b>Visa</b> is what the posting itself says. <span class="badge yes">Sponsors</span> it mentions visa sponsorship or relocation support. <span class="badge likely">Likely</span> it doesn't say, but the company is on the government's list of sponsors for a country the job is in (that's about the company, not a promise for this job). <span class="badge unknown">Check</span> it doesn't say: ask the recruiter. <span class="badge no">No</span> it says it won't sponsor. Details shows the sentence we found and the official record, with its date.</li>
       <li id="lists" hidden><b>Official sponsor lists used today:</b> <span id="lists-used"></span>. US figures are from the newest year USCIS publishes as a file.</li>
       <li><b>Pay vs. visa minimum:</b> where a posting lists yearly pay, Details says whether it meets the main salary minimum for a work visa in the UK, the Netherlands or France, with a link to the official page and the date we checked it. Pay in another currency or per hour isn't compared. It's a guide: the real minimum can depend on the job, your age and other conditions.</li>
+      <li><b>Share and follow:</b> <i>Copy link to this search</i> makes a link that opens the site with the same countries and filters. Your skills are added only if you tick the box, and your resume never is. <a href="feeds/">Feeds</a> bring new jobs for a country and kind of role into any feed reader, with no account.</li>
       <li>Every link goes to the company's own career page. The list is refreshed every morning and closed postings drop off. Jobs you track stay in My applications even after they close.</li>
       <li><b>Your privacy:</b> your resume is read on this device and isn't uploaded or saved. Your profile, choices and applications are saved in this browser only. <button class="linkish" id="forget" type="button">Forget everything on this device</button></li>
       <li>This is a helper, not legal or immigration advice. Always confirm sponsorship with the employer.</li>
@@ -172,7 +176,7 @@
 
 <dialog id="copy-dialog" aria-labelledby="copy-title">
   <h2 id="copy-title">Copy this text</h2>
-  <p class="muted small">Your browser didn't allow copying automatically. Select all the text below, copy it, and paste it into any AI chat.</p>
+  <p class="muted small" id="copy-hint">Your browser didn't allow copying automatically. Select all the text below, copy it, and paste it into any AI chat.</p>
   <label for="copy-text" class="sr-only">Text to copy</label>
   <textarea id="copy-text" rows="12" readonly></textarea>
   <button class="btn" id="copy-close" type="button">Close</button>

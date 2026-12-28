@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { startServer } from "./server.mjs";
 import { docx } from "./zip.mjs";
+import { buildFeeds } from "../../scripts/feeds.mjs";
 
 const RESUME = readFileSync(new URL("../fixtures/resumes/backend.txt", import.meta.url), "utf8");
 const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -373,6 +374,104 @@ test("Details: a broken or missing rules file shows no pay check and breaks noth
     await clean(page, seen);
     await ctx.close();
   }
+});
+
+test("share link: copies the filters (skills only if ticked, never the resume) and restores them in a fresh browser", async () => {
+  const { ctx, page, seen } = await visit();
+  await upload(page, "resume.txt", "text/plain", Buffer.from(RESUME));
+  await page.check("#countries input[value=UK]");
+  await page.selectOption("#visa", "likely");
+  await page.selectOption("#age", "14");
+  await page.selectOption("#fit", "C");
+  await page.check("#remote-only");
+  await page.uncheck("#hide-levels");
+  await page.fill("#q", "search");
+  await page.waitForTimeout(300);
+  const want = async (p) => ({
+    countries: await p.$$eval("#countries input:checked", (i) => i.map((x) => x.value)),
+    visa: await p.inputValue("#visa"), age: await p.inputValue("#age"), fit: await p.inputValue("#fit"),
+    remote: await p.isChecked("#remote-only"), levels: await p.isChecked("#hide-levels"), q: await p.inputValue("#q"),
+  });
+  const before = await want(page);
+  const skills = await page.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent));
+
+  await page.click("#share");
+  const plain = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(plain, /^http:\/\/[^#]+\/site\/index\.html#c=/);
+  assert.doesNotMatch(plain, /[&#]s=/, "no skills unless the box is ticked");
+  await page.check("#share-skills");
+  await page.click("#share");
+  const withSkills = await page.evaluate(() => navigator.clipboard.readText());
+  const sent = new URLSearchParams(withSkills.split("#")[1]);
+  assert.deepEqual(sent.get("s").split("|").sort(), [...skills].sort());
+  // Not one line of the resume is in either link.
+  for (const line of RESUME.split("\n").map((l) => l.trim()).filter((l) => l.length > 12)) {
+    for (const link of [plain, withSkills]) assert.ok(!decodeURIComponent(link.replace(/\+/g, " ")).includes(line), `resume line in link: ${line}`);
+  }
+  await clean(page, seen);
+  await ctx.close();
+
+  // A fresh browser (empty storage) opens the link: same filters, the link's skills, and a clean address.
+  const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p2 = await fresh.newPage();
+  await p2.route("**/site/data/jobs.json", (r) => r.fulfill({ json: JOBS }));
+  await p2.route("**/site/data/meta.json", (r) => r.fulfill({ json: META }));
+  await p2.goto(withSkills);
+  await p2.waitForSelector("body[data-ready=true]");
+  assert.deepEqual(await want(p2), before, "the same filters");
+  assert.deepEqual((await p2.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent))).sort(), [...skills].sort());
+  assert.match(await p2.textContent("#toast"), /Opened a shared search, with its skills/);
+  assert.equal(new URL(p2.url()).hash, "", "the # part is removed after reading");
+  assert.ok((await rowIds(p2)).length > 0, "results show straight away");
+  await p2.reload();
+  await p2.waitForSelector("body[data-ready=true]");
+  assert.deepEqual(await want(p2), before, "and they are remembered");
+  // Someone with their own profile keeps it.
+  await p2.fill("#skill-input", "Rust");
+  await p2.click("#add-skill");
+  const own = await p2.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent));
+  await p2.goto(plain.replace(/#.*/, "#c=Canada&v=any&a=3&f=A&r=0&l=1&s=Go&y=2&k=frontend&m=0"));
+  await p2.waitForSelector("body[data-ready=true]");
+  assert.deepEqual(await p2.$$eval("#countries input:checked", (i) => i.map((x) => x.value)), ["Canada"]);
+  assert.deepEqual(await p2.$$eval("#chips .chip", (c) => c.map((x) => x.firstChild.textContent)), own, "own profile kept");
+  assert.match(await p2.textContent("#toast"), /your own profile was kept/);
+  await fresh.close();
+});
+
+test("share link: a hostile link runs nothing and falls back to safe values", async () => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.route("**/site/data/jobs.json", (r) => r.fulfill({ json: JOBS }));
+  await page.route("**/site/data/meta.json", (r) => r.fulfill({ json: META }));
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const evil = encodeURIComponent('<img src=x onerror="window.__pwned=1">');
+  await page.goto(`${srv.origin}/site/index.html#c=UK|${evil}&v=${evil}&q=${evil}&s=Go|${evil}&k=${evil}`);
+  await page.waitForSelector("body[data-ready=true]");
+  assert.equal(await page.evaluate(() => window.__pwned), undefined);
+  assert.deepEqual(await page.$$eval("#countries input:checked", (i) => i.map((x) => x.value)), ["UK"]);
+  assert.equal(await page.inputValue("#visa"), "hide-no");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("feeds page: linked from the site, lists the feeds, clean and accessible; feeds are served as XML", async () => {
+  const { files } = buildFeeds(JOBS, META);
+  const { ctx, page, seen } = await visit();
+  await page.route("**/site/feeds/**", (r) => {
+    const name = new URL(r.request().url()).pathname.split("/feeds/")[1] || "index.html";
+    return files.has(name) ? r.fulfill({ body: files.get(name), contentType: name.endsWith(".xml") ? "application/rss+xml" : "text/html" }) : r.fulfill({ status: 404, body: "" });
+  });
+  await page.click("#feeds");
+  await page.waitForSelector("h1");
+  assert.match(await page.textContent("h1"), /Free job feeds/);
+  assert.match(await page.textContent("#uk"), /UK 1 in the last 7 days/);
+  await axe(page, "feeds page");
+  for (const theme of ["dark"]) { await page.emulateMedia({ colorScheme: theme }); await axe(page, `feeds page, ${theme}`); }
+  const xml = await page.evaluate(() => fetch("uk-backend.xml").then((r) => r.text()));
+  assert.match(xml, /<title>Backend Engineer at Londonly<\/title>/);
+  await clean(page, seen);
+  await ctx.close();
 });
 
 test("harmful text in job data is shown as plain text and never runs", async () => {
